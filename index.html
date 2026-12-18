@@ -1,1 +1,819 @@
-https://eslamevol-sys.github.io/restaurant.target.reports/
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="تارجت المطعم" />
+  <title>تارجت المطعم | مؤمن & بيتزا</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --primary-dark: #115e59;
+      --accent: #ea580c;
+      --accent-light: #ffedd5;
+      --blue: #2563eb;
+      --blue-light: #dbeafe;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --success: #16a34a;
+      --success-light: #dcfce7;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-2: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #14b8a6;
+      --primary-light: rgba(20, 184, 166, 0.18);
+      --primary-dark: #2dd4bf;
+      --accent: #fb923c;
+      --accent-light: rgba(251, 146, 60, 0.18);
+      --blue: #60a5fa;
+      --blue-light: rgba(96, 165, 250, 0.18);
+      --purple: #a78bfa;
+      --purple-light: rgba(167, 139, 250, 0.18);
+      --danger: #f87171;
+      --danger-light: rgba(248, 113, 113, 0.18);
+      --success: #4ade80;
+      --success-light: rgba(74, 222, 128, 0.18);
+      --warning: #fbbf24;
+      --warning-light: rgba(251, 191, 36, 0.18);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 90px;
+      min-height: 100vh;
+    }
+
+    .header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #0d9488);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: bold; flex-shrink: 0;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; line-height: 1.2; }
+    .brand p { font-size: 11px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 17px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .install-pill {
+      display: none; align-items: center; gap: 5px;
+      padding: 7px 11px; border-radius: 999px;
+      background: var(--primary); color: #fff;
+      border: none; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .install-pill.show { display: inline-flex; }
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+        .missing-banner {
+      background: var(--warning-light); border: 1px solid var(--warning);
+      border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; display: none;
+    }
+    .missing-banner.show { display: block; }
+    .missing-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .missing-title { font-size: 13px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .missing-close { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }
+    .missing-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .missing-chip {
+      background: var(--surface); border: 1px solid var(--warning);
+      color: var(--text); padding: 5px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .cycle-bar {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; box-shadow: var(--shadow);
+    }
+    .cycle-btn {
+      width: 34px; height: 34px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 16px; font-weight: bold; cursor: pointer;
+    }
+    .cycle-info { text-align: center; }
+    .cycle-title { font-size: 15px; font-weight: 800; }
+    .cycle-sub { font-size: 11px; color: var(--muted); }
+
+    .seg-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 5px; border-radius: 14px; margin-bottom: 14px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 6px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: 0.2s;
+    }
+    .seg-btn.active { background: var(--primary); color: #fff; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    .card-title { font-size: 14px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .hero-grid { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .ring-wrap { position: relative; width: 116px; height: 116px; flex-shrink: 0; margin: 0 auto; }
+    .ring-wrap svg { transform: rotate(-90deg); width: 116px; height: 116px; }
+    .ring-text {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+    }
+    .ring-pct { font-size: 22px; font-weight: 900; color: var(--primary); }
+    .ring-lbl { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .hero-stats { flex: 1; min-width: 190px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px; }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 15px; font-weight: 900; margin-top: 2px; }
+    .stat-val.green { color: var(--success); }
+    .stat-val.orange { color: var(--accent); }
+    .stat-val.red { color: var(--danger); }
+
+    .check-strip {
+      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;
+    }
+    .check-item small { display: block; font-size: 11px; color: var(--muted); }
+    .check-item strong { font-size: 14px; font-weight: 800; }
+
+    .status-badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .status-good { background: var(--success-light); color: var(--success); }
+    .status-warn { background: var(--warning-light); color: var(--warning); }
+    .status-bad { background: var(--danger-light); color: var(--danger); }
+
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .btn {
+      border: none; border-radius: 12px; padding: 11px 14px;
+      font-size: 13px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger-light); color: var(--danger); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 9px; }
+
+    .comp-grid, .channel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .comp-card, .ch-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .comp-name, .ch-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .comp-name { font-size: 14px; font-weight: 800; }
+    .comp-amt { font-size: 17px; font-weight: 900; color: var(--primary); }
+    .comp-meta, .ch-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .comp-meta { display: flex; justify-content: space-between; }
+    .bar-bg { height: 7px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 7px; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s; }
+    .ch-name { font-size: 13px; font-weight: 800; }
+    .ch-pct { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    .ch-val { font-size: 16px; font-weight: 900; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .form-input {
+      width: 100%; padding: 10px 12px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 14px; font-weight: 700; outline: none;
+    }
+    .form-input:focus { border-color: var(--primary); }
+    .rest-tab-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .rest-tab {
+      padding: 10px; border-radius: 12px; border: 2px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .rest-tab.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+    .entry-row { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 9px; }
+    .entry-row-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; margin-bottom: 6px; }
+    .entry-avg { color: var(--primary); }
+    .entry-inputs { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+    .live-total {
+      background: var(--primary-light); border: 1px solid var(--primary);
+      border-radius: 14px; padding: 12px; margin: 12px 0;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;
+    }
+    .live-total small { font-size: 11px; color: var(--primary-dark); font-weight: 700; display: block; }
+    .live-total strong { font-size: 15px; font-weight: 900; color: var(--text); }
+
+    .log-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 10px; box-shadow: var(--shadow); }
+    .log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .log-date { font-size: 14px; font-weight: 800; }
+    .log-total { font-size: 15px; font-weight: 900; color: var(--primary); }
+    .log-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .log-pill { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 7px 9px; font-size: 12px; }
+    .log-pill strong { display: block; font-size: 13px; }
+    .log-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 11px; font-weight: 700; padding: 4px 2px; cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 19px; }
+    .nav-btn.active { color: var(--primary); }
+
+    .page { display: none; }
+    .page.active { display: block; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 18px; max-width: 500px; width: 100%;
+      max-height: 92vh; overflow-y: auto; padding: 14px; border: 1px solid var(--border);
+    }
+    .modal img { width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; margin: 10px 0; }
+    .toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; z-index: 200; display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .toast.show { display: block; }
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 13px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">🎯</div>
+      <div>
+        <h1 id="headerTitle">تارجت المطعم</h1>
+        <p>مطعم مؤمن &amp; مطعم بيتزا</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="install-pill" id="installBtn" onclick="installApp()">📲 تثبيت</button>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="تبديل المظهر">🌙</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page active" id="page-dashboard">
+      <div class="missing-banner" id="missingBanner">
+        <div class="missing-head">
+          <div class="missing-title">⏰ <span id="missingText"></span></div>
+          <button class="missing-close" onclick="dismissMissing()" title="إخفاء مؤقت">×</button>
+        </div>
+        <div class="missing-chips" id="missingChips"></div>
+      </div>
+
+      <div class="cycle-bar">
+        <button class="cycle-btn" onclick="changeMonth(-1)">›</button>
+        <div class="cycle-info">
+          <div class="cycle-title" id="cycleTitle">ديسمبر 2026</div>
+          <div class="cycle-sub" id="cycleSub">من 1 إلى 31</div>
+        </div>
+        <button class="cycle-btn" onclick="changeMonth(1)">‹</button>
+      </div>
+
+      <div class="seg-bar">
+        <button class="seg-btn active" data-filter="all" onclick="setDashFilter('all')">الكل (الإجمالي)</button>
+        <button class="seg-btn" data-filter="momen" onclick="setDashFilter('momen')">مطعم مؤمن</button>
+        <button class="seg-btn" data-filter="pizza" onclick="setDashFilter('pizza')">مطعم بيتزا</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="heroHeading">ملخص التارجت الموحد</span>
+          <span class="status-badge status-warn" id="paceBadge">جاري الحساب</span>
+        </div>
+        <div class="hero-grid">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border)" stroke-width="11" />
+              <circle id="ringProgress" cx="60" cy="60" r="50" fill="none" stroke="var(--primary)" stroke-width="11"
+                stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+            </svg>
+            <div class="ring-text">
+              <div class="ring-pct" id="ringPct">0%</div>
+              <div class="ring-lbl">نسبة الإنجاز</div>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="stat-box"><div class="stat-label">التارجت الموحد</div><div class="stat-val" id="statTarget">0</div></div>
+            <div class="stat-box"><div class="stat-label">إجمالي المحقق</div><div class="stat-val green" id="statActual">0</div></div>
+            <div class="stat-box"><div class="stat-label">المتبقي</div><div class="stat-val orange" id="statRemaining">0</div></div>
+            <div class="stat-box"><div class="stat-label">المعدل اليومي المطلوب</div><div class="stat-val" id="statDailyReq">0</div></div>
+          </div>
+        </div>
+        <div class="check-strip">
+          <div class="check-item"><small>إجمالي الشيكات</small><strong id="statChecks">0</strong></div>
+          <div class="check-item"><small>متوسط الشيك</small><strong id="statAvgCheck">0</strong></div>
+          <div class="check-item"><small>أيام متبقية</small><strong id="statDaysLeft">0</strong></div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="openMonthlyImageReport()">🖼️ صورة التقرير الشهري</button>
+        <button class="btn btn-accent" onclick="switchTab('entry')">➕ تسجيل مبيعات اليوم</button>
+      </div>
+
+      <div class="card" id="compCard">
+        <div class="card-title"><span>⚖️ مقارنة المطعمين</span></div>
+        <div class="comp-grid">
+          <div class="comp-card">
+            <div class="comp-name"><span>🥙 مؤمن</span><span id="momenShare">0%</span></div>
+            <div class="comp-amt" id="momenTotal">0</div>
+            <div class="bar-bg"><div class="bar-fill" id="momenBar" style="width:0%;background:var(--primary);"></div></div>
+            <div class="comp-meta"><span id="momenChecks">0 شيك</span><span id="momenAvg">متوسط 0</span></div>
+          </div>
+          <div class="comp-card">
+            <div class="comp-name"><span>🍕 بيتزا</span><span id="pizzaShare">0%</span></div>
+            <div class="comp-amt" id="pizzaTotal" style="color:var(--accent);">0</div>
+            <div class="bar-bg"><div class="bar-fill" id="pizzaBar" style="width:0%;background:var(--accent);"></div></div>
+            <div class="comp-meta"><span id="pizzaChecks">0 شيك</span><span id="pizzaAvg">متوسط 0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span id="channelsHeading">🏪 أداء منافذ البيع</span></div>
+        <div class="channel-grid" id="channelGrid"></div>
+      </div>
+    </section>
+        <section class="page" id="page-entry">
+      <div class="card">
+        <div class="card-title"><span>📝 تسجيل مبيعات اليوم</span></div>
+        <div class="form-group">
+          <label class="form-label">التاريخ</label>
+          <input type="date" class="form-input" id="entryDate" onchange="loadEntryForDate()" />
+        </div>
+        <div class="rest-tab-bar">
+          <button class="rest-tab active" id="tabMomen" onclick="switchEntryRest('momen')">🥙 مطعم مؤمن</button>
+          <button class="rest-tab" id="tabPizza" onclick="switchEntryRest('pizza')">🍕 مطعم بيتزا</button>
+        </div>
+        <div id="entryMomenBox"></div>
+        <div id="entryPizzaBox" class="hidden"></div>
+        <div class="live-total">
+          <div><small>مؤمن</small><strong id="liveMomen">0</strong></div>
+          <div><small>بيتزا</small><strong id="livePizza">0</strong></div>
+          <div><small>إجمالي اليوم</small><strong id="liveGrand">0</strong></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:13px;" onclick="saveEntry()">💾 حفظ مبيعات اليوم</button>
+      </div>
+    </section>
+
+    <section class="page" id="page-history">
+      <div class="cycle-bar">
+        <button class="cycle-btn" onclick="changeMonth(-1)">›</button>
+        <div class="cycle-info">
+          <div class="cycle-title" id="histCycleTitle">ديسمبر 2026</div>
+          <div class="cycle-sub">سجل الأيام المسجلة</div>
+        </div>
+        <button class="cycle-btn" onclick="changeMonth(1)">‹</button>
+      </div>
+      <div id="historyList"></div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="card">
+        <div class="card-title"><span>⚙️ إعدادات التارجت</span></div>
+        <div class="form-group">
+          <label class="form-label">اسم المجموعة / المطعم</label>
+          <input type="text" class="form-input" id="setName" placeholder="مطعم مؤمن & بيتزا" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">التارجت الشهري الموحد للمطعمين (مؤمن + بيتزا)</label>
+          <input type="number" class="form-input" id="setTarget" placeholder="مثلاً: 1500000" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">العملة</label>
+          <input type="text" class="form-input" id="setCurrency" placeholder="ج.م" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="saveSettings()">✅ حفظ الإعدادات</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📲 تثبيت التطبيق على الموبايل</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          يمكنك تثبيت التطبيق كأيقونة مستقلة على شاشة موبايلك للعمل بسرعة وبدون متصفح.
+        </p>
+        <button class="btn btn-accent" style="width:100%;" onclick="installApp()">📲 تثبيت التطبيق الآن</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>💾 التقارير والنسخ الاحتياطي</span></div>
+        <div style="display:grid;gap:8px;">
+          <button class="btn btn-primary" onclick="openMonthlyImageReport()">🖼️ صورة التقرير الشهري (PNG)</button>
+          <button class="btn btn-outline" onclick="exportCSV()">📊 تصدير Excel (CSV)</button>
+          <button class="btn btn-outline" onclick="exportJSON()">📦 تنزيل نسخة احتياطية (JSON)</button>
+          <label class="btn btn-outline" style="cursor:pointer;">
+            📥 استعادة نسخة احتياطية (JSON)
+            <input type="file" accept=".json" onchange="importJSON(event)" style="display:none;" />
+          </label>
+          <button class="btn btn-danger" onclick="clearAllData()">🗑️ مسح جميع البيانات</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')"><span class="ico">📊</span><span>الرئيسية</span></button>
+    <button class="nav-btn" data-tab="entry" onclick="switchTab('entry')"><span class="ico">➕</span><span>تسجيل</span></button>
+    <button class="nav-btn" data-tab="history" onclick="switchTab('history')"><span class="ico">📅</span><span>السجل</span></button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')"><span class="ico">⚙️</span><span>الإعدادات</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="imgModal" onclick="if(event.target===this) closeImgModal()">
+    <div class="modal">
+      <div class="card-title" style="margin-bottom:4px;">
+        <span id="modalTitle">تقرير مصوّر</span>
+        <button class="icon-btn" style="width:32px;height:32px;" onclick="closeImgModal()">×</button>
+      </div>
+      <img id="previewImg" alt="تقرير مصوّر" />
+      <div class="action-row" style="margin-bottom:0;">
+        <button class="btn btn-primary" onclick="shareCurrentImage()">📤 مشاركة / واتساب</button>
+        <button class="btn btn-outline" onclick="downloadCurrentImage()">⬇️ تحميل PNG</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+    <script>
+    const STORAGE_KEY = 'restaurant_target_unified_v2';
+    const CHANNELS = [
+      { key: 'dinein', label: 'صالة', icon: '🍽️', color: '#0f766e', bg: 'var(--primary-light)' },
+      { key: 'takeaway', label: 'تيك أواي', icon: '🛍️', color: '#2563eb', bg: 'var(--blue-light)' },
+      { key: 'delivery', label: 'دليفري', icon: '🛵', color: '#ea580c', bg: 'var(--accent-light)' },
+      { key: 'talabat', label: 'طلبات', icon: '📱', color: '#7c3aed', bg: 'var(--purple-light)' }
+    ];
+    const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+    let state = { settings: { name: 'مطعم مؤمن & مطعم بيتزا', target: 1500000, currency: 'ج.م', theme: 'light' }, records: {} };
+    let viewDate = new Date(), dashFilter = 'all', dismissedMissingKey = '', deferredPrompt = null, currentBlob = null, currentFilename = 'report.png';
+
+    function fmt(n) { return Math.round(Number(n) || 0).toLocaleString('en-US'); }
+    function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.settings = Object.assign(state.settings, parsed.settings || {});
+          state.records = parsed.records || {};
+        }
+      } catch (e) {}
+      applyTheme();
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function applyTheme() {
+      const isDark = state.settings.theme === 'dark';
+      document.body.classList.toggle('dark', isDark);
+      document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('metaThemeColor').setAttribute('content', isDark ? '#0f172a' : '#0f766e');
+    }
+    function toggleTheme() { state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'entry') { if (!document.getElementById('entryDate').value) document.getElementById('entryDate').value = todayISO(); loadEntryForDate(); }
+      if (tab === 'history') renderHistory();
+      if (tab === 'settings') renderSettings();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function changeMonth(delta) { viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1); renderDashboard(); renderHistory(); }
+    function setDashFilter(f) { dashFilter = f; document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f)); renderDashboard(); }
+
+    function getMonthBounds(dateObj) {
+      const y = dateObj.getFullYear(), m = dateObj.getMonth();
+      return { y, m, lastDay: new Date(y, m + 1, 0).getDate(), prefix: `${y}-${String(m+1).padStart(2,'0')}` };
+    }
+
+    function getMonthStats(filter = 'all') {
+      const { y, m, lastDay, prefix } = getMonthBounds(viewDate);
+      const totals = { dinein: 0, takeaway: 0, delivery: 0, talabat: 0 };
+      const checks = { dinein: 0, takeaway: 0, delivery: 0, talabat: 0 };
+      let momenSales = 0, momenChecks = 0, pizzaSales = 0, pizzaChecks = 0;
+
+      Object.keys(state.records).forEach(dk => {
+        if (!dk.startsWith(prefix)) return;
+        const rec = state.records[dk];
+        ['momen', 'pizza'].forEach(rk => {
+          const rData = rec[rk] || {};
+          CHANNELS.forEach(ch => {
+            const cell = rData[ch.key] || { amount: 0, checks: 0 };
+            const amt = Number(cell.amount) || 0, chk = Number(cell.checks) || 0;
+            if (rk === 'momen') { momenSales += amt; momenChecks += chk; }
+            else { pizzaSales += amt; pizzaChecks += chk; }
+            if (filter === 'all' || filter === rk) { totals[ch.key] += amt; checks[ch.key] += chk; }
+          });
+        });
+      });
+
+      const actual = Object.values(totals).reduce((a, b) => a + b, 0);
+      const totalChecks = Object.values(checks).reduce((a, b) => a + b, 0);
+      const avgCheck = totalChecks > 0 ? actual / totalChecks : 0;
+      const now = new Date();
+      let daysPassed = lastDay;
+      if (y === now.getFullYear() && m === now.getMonth()) daysPassed = now.getDate();
+      else if (y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth())) daysPassed = 0;
+      return { y, m, lastDay, prefix, totals, checks, actual, totalChecks, avgCheck, momenSales, momenChecks, pizzaSales, pizzaChecks, daysPassed, daysLeft: Math.max(0, lastDay - daysPassed) };
+    }
+
+    function renderMissingAlert() {
+      const banner = document.getElementById('missingBanner'), now = new Date();
+      const y = viewDate.getFullYear(), m = viewDate.getMonth();
+      if (y !== now.getFullYear() || m !== now.getMonth()) { banner.classList.remove('show'); return; }
+      const prefix = `${y}-${String(m+1).padStart(2,'0')}`, missing = [];
+      for (let d = 1; d <= now.getDate(); d++) { const dk = `${prefix}-${String(d).padStart(2,'0')}`; if (!state.records[dk]) missing.push(dk); }
+      const key = missing.join(',');
+      if (!missing.length || dismissedMissingKey === key) { banner.classList.remove('show'); return; }
+      document.getElementById('missingText').textContent = `لديك ${missing.length} يوم غير مسجل في هذا الشهر`;
+      document.getElementById('missingChips').innerHTML = missing.slice(-5).map(dk => `<button class="missing-chip" onclick="jumpToDate('${dk}')">➕ تسجيل يوم ${Number(dk.split('-')[2])}</button>`).join('');
+      banner.classList.add('show'); banner.dataset.key = key;
+    }
+    function dismissMissing() { dismissedMissingKey = document.getElementById('missingBanner').dataset.key || ''; document.getElementById('missingBanner').classList.remove('show'); }
+    function jumpToDate(dk) { document.getElementById('entryDate').value = dk; switchTab('entry'); }
+
+    function renderDashboard() {
+      const st = getMonthStats(dashFilter), cur = state.settings.currency || 'ج.م', target = Number(state.settings.target) || 0;
+      const pct = target > 0 ? Math.min(100, (st.actual / target) * 100) : 0;
+      const remaining = Math.max(0, target - st.actual), dailyReq = st.daysLeft > 0 ? remaining / st.daysLeft : 0;
+
+      document.getElementById('headerTitle').textContent = state.settings.name || 'تارجت المطعم';
+      document.getElementById('cycleTitle').textContent = `${MONTHS_AR[st.m]} ${st.y}`;
+      document.getElementById('cycleSub').textContent = `الدورة: من 1 إلى ${st.lastDay}`;
+      document.getElementById('heroHeading').textContent = dashFilter === 'all' ? 'ملخص التارجت الموحد' : dashFilter === 'momen' ? 'مساهمة مطعم مؤمن في التارجت' : 'مساهمة مطعم بيتزا في التارجت';
+
+      document.getElementById('ringProgress').style.strokeDashoffset = 314.16 - (314.16 * pct / 100);
+      document.getElementById('ringPct').textContent = `${pct.toFixed(1)}%`;
+      document.getElementById('statTarget').textContent = `${fmt(target)} ${cur}`;
+      document.getElementById('statActual').textContent = `${fmt(st.actual)} ${cur}`;
+      document.getElementById('statRemaining').textContent = `${fmt(remaining)} ${cur}`;
+      document.getElementById('statDailyReq').textContent = `${fmt(dailyReq)} ${cur}`;
+      document.getElementById('statChecks').textContent = fmt(st.totalChecks);
+      document.getElementById('statAvgCheck').textContent = `${fmt(st.avgCheck)} ${cur}`;
+      document.getElementById('statDaysLeft').textContent = `${st.daysLeft} يوم`;
+
+      const badge = document.getElementById('paceBadge'), expectedPct = st.lastDay > 0 ? (st.daysPassed / st.lastDay) * 100 : 0;
+      if (dashFilter !== 'all') { badge.className = 'status-badge status-good'; badge.textContent = `مساهمة ${pct.toFixed(1)}%`; }
+      else if (pct >= expectedPct && target > 0) { badge.className = 'status-badge status-good'; badge.textContent = 'متقدم على الخطة 🚀'; }
+      else if (pct >= expectedPct - 10 && target > 0) { badge.className = 'status-badge status-warn'; badge.textContent = 'قريب من المطلوب ⚡'; }
+      else { badge.className = 'status-badge status-bad'; badge.textContent = 'يحتاج متابعة ⚠️'; }
+
+      document.getElementById('compCard').classList.toggle('hidden', dashFilter !== 'all');
+      const grand = st.momenSales + st.pizzaSales, mShare = grand > 0 ? (st.momenSales / grand) * 100 : 0, pShare = grand > 0 ? (st.pizzaSales / grand) * 100 : 0;
+      document.getElementById('momenTotal').textContent = `${fmt(st.momenSales)} ${cur}`;
+      document.getElementById('momenShare').textContent = `${mShare.toFixed(1)}%`;
+      document.getElementById('momenBar').style.width = `${mShare}%`;
+      document.getElementById('momenChecks').textContent = `${fmt(st.momenChecks)} شيك`;
+      document.getElementById('momenAvg').textContent = `متوسط ${fmt(st.momenChecks ? st.momenSales/st.momenChecks : 0)}`;
+
+      document.getElementById('pizzaTotal').textContent = `${fmt(st.pizzaSales)} ${cur}`;
+      document.getElementById('pizzaShare').textContent = `${pShare.toFixed(1)}%`;
+      document.getElementById('pizzaBar').style.width = `${pShare}%`;
+      document.getElementById('pizzaChecks').textContent = `${fmt(st.pizzaChecks)} شيك`;
+      document.getElementById('pizzaAvg').textContent = `متوسط ${fmt(st.pizzaChecks ? st.pizzaSales/st.pizzaChecks : 0)}`;
+
+      document.getElementById('channelGrid').innerHTML = CHANNELS.map(ch => {
+        const val = st.totals[ch.key], chk = st.checks[ch.key], avg = chk > 0 ? val / chk : 0, share = st.actual > 0 ? (val / st.actual) * 100 : 0;
+        return `<div class="ch-card"><div class="ch-head"><span class="ch-name">${ch.icon} ${ch.label}</span><span class="ch-pct" style="background:${ch.bg};color:${ch.color};">${share.toFixed(1)}%</span></div><div class="ch-val">${fmt(val)} <small style="font-size:11px;color:var(--muted);">${cur}</small></div><div class="ch-sub">🧾 ${fmt(chk)} شيك | متوسط ${fmt(avg)}</div></div>`;
+      }).join('');
+      renderMissingAlert();
+    }
+         function buildEntryInputs() {
+      ['momen', 'pizza'].forEach(rk => {
+        document.getElementById(rk === 'momen' ? 'entryMomenBox' : 'entryPizzaBox').innerHTML = CHANNELS.map(ch => `
+          <div class="entry-row">
+            <div class="entry-row-head"><span>${ch.icon} ${ch.label}</span><span class="entry-avg" id="avg_${rk}_${ch.key}">متوسط الشيك: 0</span></div>
+            <div class="entry-inputs">
+              <input type="number" class="form-input" id="amt_${rk}_${ch.key}" placeholder="المبيعات" oninput="calcLiveEntry()" />
+              <input type="number" class="form-input" id="chk_${rk}_${ch.key}" placeholder="عدد الشيكات" oninput="calcLiveEntry()" />
+            </div>
+          </div>`).join('');
+      });
+    }
+    function switchEntryRest(rk) {
+      document.getElementById('tabMomen').classList.toggle('active', rk === 'momen');
+      document.getElementById('tabPizza').classList.toggle('active', rk === 'pizza');
+      document.getElementById('entryMomenBox').classList.toggle('hidden', rk !== 'momen');
+      document.getElementById('entryPizzaBox').classList.toggle('hidden', rk !== 'pizza');
+    }
+    function loadEntryForDate() {
+      const dk = document.getElementById('entryDate').value || todayISO(), rec = state.records[dk] || {};
+      ['momen', 'pizza'].forEach(rk => {
+        const rData = rec[rk] || {};
+        CHANNELS.forEach(ch => {
+          const cell = rData[ch.key] || { amount: '', checks: '' };
+          document.getElementById(`amt_${rk}_${ch.key}`).value = cell.amount || '';
+          document.getElementById(`chk_${rk}_${ch.key}`).value = cell.checks || '';
+        });
+      });
+      calcLiveEntry();
+    }
+    function calcLiveEntry() {
+      let mSum = 0, pSum = 0;
+      ['momen', 'pizza'].forEach(rk => {
+        CHANNELS.forEach(ch => {
+          const amt = Number(document.getElementById(`amt_${rk}_${ch.key}`).value) || 0;
+          const chk = Number(document.getElementById(`chk_${rk}_${ch.key}`).value) || 0;
+          document.getElementById(`avg_${rk}_${ch.key}`).textContent = `متوسط الشيك: ${fmt(chk > 0 ? amt / chk : 0)}`;
+          if (rk === 'momen') mSum += amt; else pSum += amt;
+        });
+      });
+      document.getElementById('liveMomen').textContent = fmt(mSum);
+      document.getElementById('livePizza').textContent = fmt(pSum);
+      document.getElementById('liveGrand').textContent = fmt(mSum + pSum);
+    }
+    function saveEntry() {
+      const dk = document.getElementById('entryDate').value;
+      if (!dk) { showToast('اختار التاريخ الأول'); return; }
+      const entry = { momen: {}, pizza: {} };
+      ['momen', 'pizza'].forEach(rk => CHANNELS.forEach(ch => {
+        entry[rk][ch.key] = { amount: Number(document.getElementById(`amt_${rk}_${ch.key}`).value) || 0, checks: Number(document.getElementById(`chk_${rk}_${ch.key}`).value) || 0 };
+      }));
+      state.records[dk] = entry; saveState(); showToast('تم حفظ مبيعات اليوم بنجاح ✅');
+      const parts = dk.split('-'); viewDate = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+      switchTab('dashboard');
+    }
+
+    function renderHistory() {
+      const { y, m, prefix } = getMonthBounds(viewDate), cur = state.settings.currency || 'ج.م';
+      document.getElementById('histCycleTitle').textContent = `${MONTHS_AR[m]} ${y}`;
+      const keys = Object.keys(state.records).filter(k => k.startsWith(prefix)).sort().reverse();
+      const box = document.getElementById('historyList');
+      if (!keys.length) { box.innerHTML = `<div class="card empty-state">لا توجد مبيعات مسجلة في هذا الشهر بعد.</div>`; return; }
+      box.innerHTML = keys.map(dk => {
+        const rec = state.records[dk]; let mS = 0, mC = 0, pS = 0, pC = 0;
+        CHANNELS.forEach(ch => {
+          mS += Number(rec.momen?.[ch.key]?.amount) || 0; mC += Number(rec.momen?.[ch.key]?.checks) || 0;
+          pS += Number(rec.pizza?.[ch.key]?.amount) || 0; pC += Number(rec.pizza?.[ch.key]?.checks) || 0;
+        });
+        return `<div class="log-card"><div class="log-head"><div class="log-date">📅 ${dk}</div><div class="log-total">${fmt(mS + pS)} ${cur}</div></div><div class="log-split"><div class="log-pill">🥙 مؤمن<strong>${fmt(mS)} (${fmt(mC)} شيك)</strong></div><div class="log-pill">🍕 بيتزا<strong>${fmt(pS)} (${fmt(pC)} شيك)</strong></div></div><div class="log-actions"><button class="btn btn-primary btn-sm" onclick="openDailyImageReport('${dk}')">🖼️ صورة</button><button class="btn btn-outline btn-sm" onclick="jumpToDate('${dk}')">✏️ تعديل</button><button class="btn btn-danger btn-sm" onclick="deleteEntry('${dk}')">🗑️ حذف</button></div></div>`;
+      }).join('');
+    }
+    function deleteEntry(dk) { if (!confirm(`هل تريد حذف سجل يوم ${dk}؟`)) return; delete state.records[dk]; saveState(); renderHistory(); showToast('تم الحذف'); }
+
+    function renderSettings() {
+      document.getElementById('setName').value = state.settings.name || '';
+      document.getElementById('setTarget').value = state.settings.target || '';
+      document.getElementById('setCurrency').value = state.settings.currency || 'ج.م';
+    }
+    function saveSettings() {
+      state.settings.name = document.getElementById('setName').value.trim() || 'مطعم مؤمن & مطعم بيتزا';
+      state.settings.target = Number(document.getElementById('setTarget').value) || 0;
+      state.settings.currency = document.getElementById('setCurrency').value.trim() || 'ج.م';
+      saveState(); showToast('تم حفظ الإعدادات ✅'); renderDashboard();
+    }
+    function exportCSV() {
+      const cur = state.settings.currency || 'ج.م';
+      let csv = '\uFEFFالتاريخ,المطعم,المنفذ,المبيعات ('+cur+'),عدد الشيكات,متوسط الشيك\n';
+      Object.keys(state.records).sort().forEach(dk => {
+        const rec = state.records[dk];
+        [['momen','مؤمن'],['pizza','بيتزا']].forEach(([rk, rName]) => CHANNELS.forEach(ch => {
+          const c = rec[rk]?.[ch.key] || { amount: 0, checks: 0 };
+          csv += `${dk},${rName},${ch.label},${c.amount || 0},${c.checks || 0},${c.checks > 0 ? Math.round(c.amount / c.checks) : 0}\n`;
+        }));
+      });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = `restaurant-target-${todayISO()}.csv`; a.click();
+    }
+    function exportJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = `restaurant-target-backup-${todayISO()}.json`; a.click(); }
+    function importJSON(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { try { const parsed = JSON.parse(ev.target.result); if (parsed.settings && parsed.records) { state = parsed; saveState(); applyTheme(); renderDashboard(); showToast('تم استعادة النسخة الاحتياطية ✅'); } } catch (err) { showToast('ملف غير صالح'); } };
+      reader.readAsText(file);
+    }
+    function clearAllData() { if (!confirm('تحذير: سيتم مسح جميع السجلات والإعدادات. هل أنت متأكد؟')) return; localStorage.removeItem(STORAGE_KEY); state.records = {}; saveState(); renderDashboard(); renderHistory(); showToast('تم مسح البيانات'); }
+          function openMonthlyImageReport() {
+      const st = getMonthStats('all'), cur = state.settings.currency || 'ج.م', target = Number(state.settings.target) || 0, pct = target > 0 ? Math.min(100, (st.actual / target) * 100) : 0;
+      const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1280; const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const grad = ctx.createLinearGradient(0, 0, 1080, 220); grad.addColorStop(0, '#0f766e'); grad.addColorStop(1, '#115e59');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 210);
+      ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px system-ui, sans-serif';
+      ctx.fillText(state.settings.name || 'مطعم مؤمن & مطعم بيتزا', 540, 88);
+      ctx.font = '28px system-ui, sans-serif'; ctx.fillStyle = '#ccfbf1'; ctx.fillText(`تقرير التارجت الشهري — ${MONTHS_AR[st.m]} ${st.y}`, 540, 145);
+      ctx.font = '22px system-ui, sans-serif'; ctx.fillText(`الدورة: من 1 إلى ${st.lastDay}`, 540, 185);
+
+      roundRect(ctx, 50, 245, 980, 280, 28, '#1e293b');
+      ctx.fillStyle = '#94a3b8'; ctx.font = '26px system-ui, sans-serif'; ctx.fillText('إجمالي المبيعات المحققة (مؤمن + بيتزا)', 540, 305);
+      ctx.fillStyle = '#2dd4bf'; ctx.font = 'bold 68px system-ui, sans-serif'; ctx.fillText(`${fmt(st.actual)} ${cur}`, 540, 385);
+      roundRect(ctx, 110, 420, 860, 28, 14, '#334155'); roundRect(ctx, 110, 420, Math.max(20, 860 * (pct/100)), 28, 14, '#14b8a6');
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 26px system-ui, sans-serif'; ctx.fillText(`نسبة الإنجاز: ${pct.toFixed(1)}%   |   التارجت: ${fmt(target)} ${cur}`, 540, 492);
+
+      roundRect(ctx, 50, 560, 470, 210, 24, '#1e293b'); ctx.fillStyle = '#2dd4bf'; ctx.font = 'bold 34px system-ui, sans-serif'; ctx.fillText('مطعم مؤمن', 285, 620);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 42px system-ui, sans-serif'; ctx.fillText(`${fmt(st.momenSales)} ${cur}`, 285, 685);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '24px system-ui, sans-serif'; ctx.fillText(`${fmt(st.momenChecks)} شيك | متوسط ${fmt(st.momenChecks ? st.momenSales/st.momenChecks : 0)}`, 285, 735);
+
+      roundRect(ctx, 560, 560, 470, 210, 24, '#1e293b'); ctx.fillStyle = '#fb923c'; ctx.font = 'bold 34px system-ui, sans-serif'; ctx.fillText('مطعم بيتزا', 795, 620);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 42px system-ui, sans-serif'; ctx.fillText(`${fmt(st.pizzaSales)} ${cur}`, 795, 685);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '24px system-ui, sans-serif'; ctx.fillText(`${fmt(st.pizzaChecks)} شيك | متوسط ${fmt(st.pizzaChecks ? st.pizzaSales/st.pizzaChecks : 0)}`, 795, 735);
+
+      roundRect(ctx, 50, 805, 980, 380, 24, '#1e293b'); ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 32px system-ui, sans-serif'; ctx.fillText('توزيع منافذ البيع (الإجمالي)', 540, 865);
+      CHANNELS.forEach((ch, idx) => {
+        const yPos = 930 + idx * 62, val = st.totals[ch.key], chk = st.checks[ch.key], share = st.actual > 0 ? (val / st.actual) * 100 : 0;
+        ctx.textAlign = 'right'; ctx.fillStyle = ch.color; ctx.font = 'bold 28px system-ui, sans-serif'; ctx.fillText(`${ch.label}`, 980, yPos);
+        ctx.textAlign = 'left'; ctx.fillStyle = '#f8fafc'; ctx.fillText(`${fmt(val)} ${cur} (${share.toFixed(1)}%) — ${fmt(chk)} شيك`, 100, yPos);
+      });
+      ctx.textAlign = 'center'; ctx.fillStyle = '#64748b'; ctx.font = '22px system-ui, sans-serif';
+      ctx.fillText(`إجمالي الشيكات: ${fmt(st.totalChecks)}  |  متوسط الشيك العام: ${fmt(st.avgCheck)} ${cur}`, 540, 1235);
+      showCanvasModal(canvas, `تقرير ${MONTHS_AR[st.m]} ${st.y}`, `target-report-${st.prefix}.png`);
+    }
+
+    function openDailyImageReport(dk) {
+      const rec = state.records[dk]; if (!rec) return;
+      const cur = state.settings.currency || 'ج.م'; let mS = 0, mC = 0, pS = 0, pC = 0; const chTotals = { dinein: 0, takeaway: 0, delivery: 0, talabat: 0 };
+      CHANNELS.forEach(ch => {
+        const ma = Number(rec.momen?.[ch.key]?.amount) || 0, mc = Number(rec.momen?.[ch.key]?.checks) || 0;
+        const pa = Number(rec.pizza?.[ch.key]?.amount) || 0, pc = Number(rec.pizza?.[ch.key]?.checks) || 0;
+        mS += ma; mC += mc; pS += pa; pC += pc; chTotals[ch.key] = ma + pa;
+      });
+      const grand = mS + pS, totalC = mC + pC, canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1020; const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#0f766e'; ctx.fillRect(0, 0, 1080, 180);
+      ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 42px system-ui, sans-serif'; ctx.fillText(state.settings.name || 'مطعم مؤمن & مطعم بيتزا', 540, 80);
+      ctx.fillStyle = '#ccfbf1'; ctx.font = '28px system-ui, sans-serif'; ctx.fillText(`تقرير مبيعات يوم ${dk}`, 540, 138);
+
+      roundRect(ctx, 50, 220, 980, 190, 24, '#1e293b'); ctx.fillStyle = '#94a3b8'; ctx.font = '26px system-ui, sans-serif'; ctx.fillText('إجمالي مبيعات اليوم', 540, 275);
+      ctx.fillStyle = '#2dd4bf'; ctx.font = 'bold 62px system-ui, sans-serif'; ctx.fillText(`${fmt(grand)} ${cur}`, 540, 355);
+      ctx.fillStyle = '#f8fafc'; ctx.font = '24px system-ui, sans-serif'; ctx.fillText(`الشيكات: ${fmt(totalC)}  |  متوسط الشيك: ${fmt(totalC ? grand/totalC : 0)} ${cur}`, 540, 395);
+
+      roundRect(ctx, 50, 445, 470, 170, 22, '#1e293b'); ctx.fillStyle = '#2dd4bf'; ctx.font = 'bold 30px system-ui, sans-serif'; ctx.fillText('مطعم مؤمن', 285, 500);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 38px system-ui, sans-serif'; ctx.fillText(`${fmt(mS)} ${cur}`, 285, 560); ctx.fillStyle = '#94a3b8'; ctx.font = '22px system-ui, sans-serif'; ctx.fillText(`${fmt(mC)} شيك`, 285, 598);
+
+      roundRect(ctx, 560, 445, 470, 170, 22, '#1e293b'); ctx.fillStyle = '#fb923c'; ctx.font = 'bold 30px system-ui, sans-serif'; ctx.fillText('مطعم بيتزا', 795, 500);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 38px system-ui, sans-serif'; ctx.fillText(`${fmt(pS)} ${cur}`, 795, 560); ctx.fillStyle = '#94a3b8'; ctx.font = '22px system-ui, sans-serif'; ctx.fillText(`${fmt(pC)} شيك`, 795, 598);
+
+      roundRect(ctx, 50, 650, 980, 320, 22, '#1e293b');
+      CHANNELS.forEach((ch, idx) => { const yPos = 720 + idx * 65; ctx.textAlign = 'right'; ctx.fillStyle = ch.color; ctx.font = 'bold 28px system-ui, sans-serif'; ctx.fillText(ch.label, 980, yPos); ctx.textAlign = 'left'; ctx.fillStyle = '#f8fafc'; ctx.fillText(`${fmt(chTotals[ch.key])} ${cur}`, 100, yPos); });
+      showCanvasModal(canvas, `تقرير يوم ${dk}`, `daily-report-${dk}.png`);
+    }
+
+    function roundRect(ctx, x, y, w, h, r, color) {
+      ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();
+    }
+    function showCanvasModal(canvas, title, filename) {
+      currentFilename = filename; document.getElementById('modalTitle').textContent = title;
+      canvas.toBlob(blob => { currentBlob = blob; document.getElementById('previewImg').src = URL.createObjectURL(blob); document.getElementById('imgModal').classList.add('open'); }, 'image/png');
+    }
+    function closeImgModal() { document.getElementById('imgModal').classList.remove('open'); }
+    function downloadCurrentImage() { if (!currentBlob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(currentBlob); a.download = currentFilename; a.click(); }
+    async function shareCurrentImage() {
+      if (!currentBlob) return; const file = new File([currentBlob], currentFilename, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: currentFilename }); } catch (e) {} }
+      else { downloadCurrentImage(); showToast('تم تحميل الصورة، يمكنك إرسالها على واتساب'); }
+    }
+    function setupPWA() {
+      const manifest = { name: 'تارجت المطعم | مؤمن & بيتزا', short_name: 'تارجت المطعم', start_url: '.', display: 'standalone', background_color: '#0f172a', theme_color: '#0f766e', icons: [{ src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0f766e"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="100">🎯</text></svg>'), sizes: '192x192', type: 'image/svg+xml' }] };
+      const link = document.createElement('link'); link.rel = 'manifest'; link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' })); document.head.appendChild(link);
+      window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; document.getElementById('installBtn').classList.add('show'); });
+    }
+    async function installApp() {
+      if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; document.getElementById('installBtn').classList.remove('show'); }
+      else { alert('لتثبيت التطبيق على موبايلك:\nاضغط على الثلاث نقاط (⋮) في أعلى متصفح Chrome، ثم اختر "الإضافة إلى الشاشة الرئيسية" أو "تثبيت التطبيق".'); }
+    }
+
+    loadState(); buildEntryInputs(); setupPWA(); renderDashboard();
+  </script>
+</body>
+</html>
+
+    

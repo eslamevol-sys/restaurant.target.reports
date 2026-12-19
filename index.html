@@ -1056,6 +1056,116 @@
   renderDashboard = function() { _anOrigDash(); renderAnalyticsPro(); };
   renderAnalyticsPro();
 </script>
+  <!-- ===== إضافات الأمان والربط: تصدير CSV لـ Excel + تنبيه النسخة الاحتياطية ===== -->
+<style>
+  .bk-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .bk-btn {
+    flex: 1; min-width: 150px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border, #e2e8f0);
+    background: var(--surface, #fff); color: var(--text, #0f172a); font-weight: 700; font-size: 13px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .bk-btn.primary { background: var(--primary, #0f766e); color: #fff; border-color: transparent; }
+  .bk-alert {
+    background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; border-radius: 12px;
+    padding: 10px 12px; margin: 10px 0; font-size: 12px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .bk-alert button {
+    background: #d97706; color: #fff; border: none; border-radius: 8px;
+    padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+</style>
+<script>
+  function exportMonthCSV() {
+    if (typeof state === 'undefined' || !state.records) return;
+    const { prefix } = getMonthBounds(viewDate);
+    const keys = Object.keys(state.records).filter(k => k.startsWith(prefix)).sort();
+    if (!keys.length) { alert('لا توجد بيانات مسجلة في هذا الشهر لتصديرها.'); return; }
+
+    const headers = ['التاريخ', 'إجمالي مؤمن', 'إجمالي بيتزا', 'الإجمالي الكلي'];
+    CHANNELS.forEach(c => {
+      headers.push(`مؤمن - ${c.label}`);
+      headers.push(`بيتزا - ${c.label}`);
+    });
+
+    const rows = [headers.join(',')];
+    keys.forEach(dk => {
+      const rec = state.records[dk] || {};
+      let mTot = 0, pTot = 0;
+      const chVals = [];
+      CHANNELS.forEach(c => {
+        const mv = +rec.momen?.[c.key]?.amount || 0;
+        const pv = +rec.pizza?.[c.key]?.amount || 0;
+        mTot += mv; pTot += pv;
+        chVals.push(mv, pv);
+      });
+      rows.push([dk, mTot, pTot, mTot + pTot, ...chVals].join(','));
+    });
+
+    const csvContent = '\uFEFF' + rows.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `تارجت_المطعم_${prefix}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    localStorage.setItem('last_backup_date', new Date().toISOString().slice(0, 10));
+    renderBackupTools();
+  }
+
+  function quickJsonBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `نسخة_احتياطية_تارجت_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    localStorage.setItem('last_backup_date', new Date().toISOString().slice(0, 10));
+    renderBackupTools();
+  }
+
+  function renderBackupTools() {
+    const anchor = document.getElementById('analyticsProBox') || document.getElementById('wowBox') || document.getElementById('channelsHeading')?.closest('.card');
+    if (!anchor) return;
+
+    let wrap = document.getElementById('backupToolsWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'backupToolsWrap';
+      anchor.after(wrap);
+    }
+
+    const today = new Date();
+    const todayStr = today.toISOString().slice(0, 10);
+    const lastBk = localStorage.getItem('last_backup_date');
+    const isFriday = today.getDay() === 5;
+    const needReminder = isFriday && lastBk !== todayStr;
+
+    const alertHTML = needReminder
+      ? `<div class="bk-alert">
+          <span>🔔 تذكير الجمعة: احفظ نسخة احتياطية من بياناتك الآن</span>
+          <button onclick="quickJsonBackup()">حفظ الآن</button>
+        </div>`
+      : '';
+
+    wrap.innerHTML = `
+      ${alertHTML}
+      <div class="bk-bar">
+        <button class="bk-btn primary" onclick="exportMonthCSV()">📊 تصدير الشهر (Excel / CSV)</button>
+        <button class="bk-btn" onclick="quickJsonBackup()">💾 نسخة احتياطية (JSON)</button>
+      </div>`;
+  }
+
+  const _bkOrigDash = renderDashboard;
+  renderDashboard = function() { _bkOrigDash(); renderBackupTools(); };
+  renderBackupTools();
+</script>
   
 </body>
 </html>

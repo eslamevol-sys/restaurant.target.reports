@@ -946,6 +946,113 @@
   renderDashboard = function() { applyFont(); oldDash(); injectWoWCard(); injectFontPicker(); };
   applyFont(); injectWoWCard(); injectFontPicker();
 </script>
+  <!-- ===== إضافات التحليل والأرقام (رسم بياني + أفضل/أسوأ يوم + مقارنة شهر بشهر) ===== -->
+<style>
+  .an-card { background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .an-title { font-size: 14px; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .an-chart { display: flex; align-items: flex-end; gap: 4px; height: 110px; padding: 10px 2px 4px; border-bottom: 1px solid var(--border, #e2e8f0); }
+  .an-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+  .an-bar { width: 100%; max-width: 22px; background: var(--primary, #0f766e); border-radius: 5px 5px 0 0; min-height: 3px; transition: height .3s; }
+  .an-bar.is-max { background: #16a34a; }
+  .an-bar.is-min { background: #dc2626; }
+  .an-lbl { font-size: 9px; color: var(--muted, #64748b); margin-top: 4px; }
+  .an-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .an-box { background: var(--surface-2, #f8fafc); border: 1px solid var(--border, #e2e8f0); border-radius: 12px; padding: 9px 10px; }
+  .an-box small { display: block; font-size: 10px; color: var(--muted, #64748b); }
+  .an-box strong { display: block; font-size: 13px; margin-top: 2px; }
+  .an-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+  .an-up { background: #dcfce7; color: #15803d; }
+  .an-down { background: #fee2e2; color: #b91c1c; }
+</style>
+<script>
+  function anSumDay(rec) {
+    let total = 0, channels = {};
+    if (!rec) return { total, channels };
+    CHANNELS.forEach(c => {
+      const val = (+rec.momen?.[c.key]?.amount || 0) + (+rec.pizza?.[c.key]?.amount || 0);
+      total += val;
+      channels[c.label] = (channels[c.label] || 0) + val;
+    });
+    return { total, channels };
+  }
+
+  function renderAnalyticsPro() {
+    if (typeof state === 'undefined' || !state.records) return;
+    let box = document.getElementById('analyticsProBox');
+    const anchor = document.getElementById('wowBox') || document.getElementById('wowCard') || document.getElementById('channelsHeading')?.closest('.card');
+    if (!anchor) return;
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'analyticsProBox';
+      anchor.after(box);
+    }
+
+    const cur = state.settings?.currency || 'ج.م';
+    const { y, m, prefix } = getMonthBounds(viewDate);
+    const monthKeys = Object.keys(state.records).filter(k => k.startsWith(prefix)).sort();
+    if (!monthKeys.length) {
+      box.innerHTML = '';
+      return;
+    }
+
+    // 1. آخر 14 يوم للرسم البياني
+    const allSorted = Object.keys(state.records).sort().slice(-14);
+    const chartData = allSorted.map(dk => ({ dk, day: dk.slice(8), val: anSumDay(state.records[dk]).total }));
+    const maxChart = Math.max(...chartData.map(x => x.val), 1);
+
+    // 2. أفضل وأسوأ يوم وأفضل منفذ بيع في الشهر الحالي
+    let bestDay = null, worstDay = null, chTotals = {};
+    monthKeys.forEach(dk => {
+      const s = anSumDay(state.records[dk]);
+      if (!bestDay || s.total > bestDay.val) bestDay = { dk, val: s.total };
+      if (!worstDay || (s.total > 0 && s.total < worstDay.val)) worstDay = { dk, val: s.total };
+      Object.entries(s.channels).forEach(([k, v]) => chTotals[k] = (chTotals[k] || 0) + v);
+    });
+    const bestCh = Object.entries(chTotals).sort((a, b) => b[1] - a[1])[0];
+
+    // 3. مقارنة الشهر الحالي بالشهر السابق (نفس الأيام)
+    const prevDate = new Date(y, m - 1, 1);
+    const prevPrefix = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+    const lastDayNum = Math.max(...monthKeys.map(k => +k.slice(8)));
+    let currMoTotal = 0, prevMoTotal = 0;
+    monthKeys.forEach(k => currMoTotal += anSumDay(state.records[k]).total);
+    Object.keys(state.records).filter(k => k.startsWith(prevPrefix) && +k.slice(8) <= lastDayNum)
+      .forEach(k => prevMoTotal += anSumDay(state.records[k]).total);
+
+    let moBadge = `<span class="an-badge" style="background:#f1f5f9;color:#64748b">لا يوجد شهر سابق</span>`;
+    if (prevMoTotal > 0) {
+      const pct = (((currMoTotal - prevMoTotal) / prevMoTotal) * 100).toFixed(1);
+      moBadge = currMoTotal >= prevMoTotal
+        ? `<span class="an-badge an-up">▲ +${pct}%</span>`
+        : `<span class="an-badge an-down">▼ ${pct}%</span>`;
+    }
+
+    const barsHTML = chartData.map(x => {
+      const h = Math.max(Math.round((x.val / maxChart) * 100), 4);
+      const cls = x.val === maxChart ? 'is-max' : (worstDay && x.dk === worstDay.dk ? 'is-min' : '');
+      return `<div class="an-bar-wrap" title="${x.dk}: ${fmt(x.val)} ${cur}">
+        <div class="an-bar ${cls}" style="height:${h}%"></div>
+        <span class="an-lbl">${x.day}</span>
+      </div>`;
+    }).join('');
+
+    box.innerHTML = `
+      <div class="an-card">
+        <div class="an-title"><span>📊 مبيعات آخر ${chartData.length} يوم</span><small style="color:var(--muted)">بالأيام</small></div>
+        <div class="an-chart">${barsHTML}</div>
+        <div class="an-grid">
+          <div class="an-box"><small>🏆 أعلى يوم (${bestDay ? bestDay.dk.slice(5) : '-'})</small><strong style="color:#15803d">${bestDay ? fmt(bestDay.val) : 0} ${cur}</strong></div>
+          <div class="an-box"><small>📉 أقل يوم (${worstDay ? worstDay.dk.slice(5) : '-'})</small><strong style="color:#b91c1c">${worstDay ? fmt(worstDay.val) : 0} ${cur}</strong></div>
+          <div class="an-box"><small>🔥 أفضل منفذ بيع</small><strong>${bestCh ? bestCh[0] : '-'} (${bestCh ? fmt(bestCh[1]) : 0})</strong></div>
+          <div class="an-box"><small>📅 مقارنة بالشهر السابق (1–${lastDayNum})</small><div style="margin-top:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap"><strong>${fmt(prevMoTotal)}</strong>${moBadge}</div></div>
+        </div>
+      </div>`;
+  }
+
+  const _anOrigDash = renderDashboard;
+  renderDashboard = function() { _anOrigDash(); renderAnalyticsPro(); };
+  renderAnalyticsPro();
+</script>
   
 </body>
 </html>

@@ -1166,6 +1166,232 @@
   renderDashboard = function() { _bkOrigDash(); renderBackupTools(); };
   renderBackupTools();
 </script>
+  <!-- ===== إضافات التخصيص: إدخال سريع بالاختصارات + قفل بسيط برقم سري (PIN) ===== -->
+<style>
+  .ux-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; align-items: center;
+  }
+  .ux-btn {
+    padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border, #e2e8f0);
+    background: var(--surface, #fff); color: var(--text, #0f172a); font-weight: 700;
+    font-size: 12px; cursor: pointer;
+  }
+  .ux-btn.accent { background: var(--primary, #0f766e); color: #fff; border-color: transparent; }
+  .ux-btn.warn { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .pin-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .65); z-index: 99999;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .pin-backdrop.show { display: flex; }
+  .pin-box {
+    width: 100%; max-width: 320px; background: var(--surface, #fff); color: var(--text, #0f172a);
+    border-radius: 18px; padding: 18px; box-shadow: 0 20px 45px rgba(0,0,0,.25); text-align: center;
+  }
+  .pin-box h4 { margin: 0 0 6px; font-size: 16px; }
+  .pin-box p { margin: 0 0 12px; font-size: 12px; color: var(--muted, #64748b); }
+  .pin-input {
+    width: 100%; padding: 10px; font-size: 20px; letter-spacing: 8px; text-align: center;
+    border-radius: 12px; border: 1px solid var(--border, #cbd5e1); margin-bottom: 12px;
+    background: var(--surface-2, #f8fafc); color: var(--text, #0f172a);
+  }
+  .pin-actions { display: flex; gap: 8px; }
+  .pin-actions button { flex: 1; padding: 10px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+</style>
+
+<div id="pinModal" class="pin-backdrop" aria-hidden="true">
+  <div class="pin-box">
+    <h4 id="pinTitle">🔐 إدخال الرقم السري</h4>
+    <p id="pinDesc">اكتب الـ PIN المكون من 4 أرقام للمتابعة</p>
+    <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
+    <div class="pin-actions">
+      <button id="pinCancel" style="background:#e2e8f0;color:#0f172a;">إلغاء</button>
+      <button id="pinConfirm" style="background:#0f766e;color:#fff;">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const PIN_KEY = 'rt_pin_code_v1';
+    const UNLOCK_KEY = 'rt_pin_unlocked_until';
+    let lastFocusedNum = null;
+    let pinCallback = null;
+
+    document.addEventListener('focusin', (e) => {
+      const el = e.target;
+      if (el && el.tagName === 'INPUT' && (el.type === 'number' || el.inputMode === 'numeric' || el.inputMode === 'decimal')) {
+        if (!el.closest('#pinModal')) lastFocusedNum = el;
+      }
+    });
+
+    function getTargetInput() {
+      if (lastFocusedNum && document.body.contains(lastFocusedNum) && lastFocusedNum.offsetParent !== null) {
+        return lastFocusedNum;
+      }
+      const inputs = Array.from(document.querySelectorAll('input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"]'))
+        .filter(i => !i.closest('#pinModal') && i.offsetParent !== null && !i.disabled && !i.readOnly);
+      return inputs[0] || null;
+    }
+
+    window.uxAddAmount = function(delta) {
+      const inp = getTargetInput();
+      if (!inp) { alert('افتح شاشة تسجيل اليوم أولاً ثم اختر خانة المبيعات.'); return; }
+      const cur = parseFloat(inp.value) || 0;
+      const next = Math.max(0, cur + delta);
+      inp.value = next;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+      lastFocusedNum = inp;
+    };
+
+    window.uxCopyPrevDay = function() {
+      if (typeof state === 'undefined' || !state.records) return;
+      const keys = Object.keys(state.records).sort();
+      if (keys.length < 1) { alert('لا توجد أيام سابقة للنسخ.'); return; }
+      const dateInp = document.querySelector('input[type="date"]');
+      const activeKey = (dateInp && dateInp.value) || keys[keys.length - 1];
+      const prevKeys = keys.filter(k => k < activeKey);
+      const sourceKey = prevKeys.length ? prevKeys[prevKeys.length - 1] : keys[keys.length - 1];
+      const prevRec = state.records[sourceKey];
+      if (!prevRec) return;
+
+      const inputs = Array.from(document.querySelectorAll('input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"]'))
+        .filter(i => !i.closest('#pinModal') && i.offsetParent !== null && !i.disabled && !i.readOnly);
+      if (!inputs.length) { alert('افتح شاشة تسجيل اليوم لتطبيق نسخ أرقام اليوم السابق.'); return; }
+
+      const flatVals = [];
+      if (typeof CHANNELS !== 'undefined') {
+        CHANNELS.forEach(c => {
+          flatVals.push(+prevRec.momen?.[c.key]?.amount || 0);
+          flatVals.push(+prevRec.pizza?.[c.key]?.amount || 0);
+        });
+      }
+      flatVals.forEach((v, idx) => {
+        if (inputs[idx]) {
+          inputs[idx].value = v;
+          inputs[idx].dispatchEvent(new Event('input', { bubbles: true }));
+          inputs[idx].dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+      alert(`تم نسخ أرقام يوم ${sourceKey} إلى الحقول الظاهرة.`);
+    };
+
+    function openPinModal(title, desc, cb) {
+      pinCallback = cb;
+      document.getElementById('pinTitle').textContent = title;
+      document.getElementById('pinDesc').textContent = desc;
+      const inp = document.getElementById('pinInput');
+      inp.value = '';
+      document.getElementById('pinModal').classList.add('show');
+      setTimeout(() => inp.focus(), 60);
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.remove('show');
+      pinCallback = null;
+    }
+
+    document.getElementById('pinCancel').addEventListener('click', closePinModal);
+    document.getElementById('pinConfirm').addEventListener('click', () => {
+      const val = (document.getElementById('pinInput').value || '').trim();
+      const cb = pinCallback;
+      closePinModal();
+      if (cb) cb(val);
+    });
+
+    window.uxConfigurePin = function() {
+      const existing = localStorage.getItem(PIN_KEY);
+      if (existing) {
+        openPinModal('🔐 التحقق من PIN الحالي', 'اكتب الرقم السري الحالي لتغييره أو إلغائه', (curVal) => {
+          if (curVal !== existing) { alert('الرقم السري غير صحيح.'); return; }
+          openPinModal('🆕 رقم سري جديد', 'اكتب 4 أرقام جديدة (أو اتركه فارغاً لإلغاء القفل)', (newVal) => {
+            if (!newVal) {
+              localStorage.removeItem(PIN_KEY);
+              localStorage.removeItem(UNLOCK_KEY);
+              alert('تم إلغاء قفل الـ PIN.');
+            } else if (/^\d{4}$/.test(newVal)) {
+              localStorage.setItem(PIN_KEY, newVal);
+              localStorage.setItem(UNLOCK_KEY, String(Date.now() + 15 * 60 * 1000));
+              alert('تم تحديث الرقم السري بنجاح.');
+            } else {
+              alert('يجب أن يكون الرقم السري 4 أرقام.');
+            }
+            renderUxBar();
+          });
+        });
+      } else {
+        openPinModal('🔐 تفعيل قفل PIN', 'اكتب رقم سري من 4 أرقام لحماية الإعدادات والتعديل', (newVal) => {
+          if (!/^\d{4}$/.test(newVal)) { alert('يجب أن يكون الرقم السري 4 أرقام.'); return; }
+          localStorage.setItem(PIN_KEY, newVal);
+          localStorage.setItem(UNLOCK_KEY, String(Date.now() + 15 * 60 * 1000));
+          alert('تم تفعيل قفل الـ PIN بنجاح.');
+          renderUxBar();
+        });
+      }
+    };
+
+    window.uxLockNow = function() {
+      localStorage.removeItem(UNLOCK_KEY);
+      renderUxBar();
+      alert('تم قفل الجلسة الآن.');
+    };
+
+    function isPinLocked() {
+      const pin = localStorage.getItem(PIN_KEY);
+      if (!pin) return false;
+      const until = parseInt(localStorage.getItem(UNLOCK_KEY) || '0', 10);
+      return Date.now() > until;
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#pinModal')) return;
+      const btn = e.target.closest('button, [role="tab"], a');
+      if (!btn || !isPinLocked()) return;
+      const txt = (btn.textContent || '').trim();
+      const needsGuard = /إعدادات|settings|حفظ|save|تعديل|edit|حذف|delete/i.test(txt) && !/ux|pin/i.test(btn.getAttribute('onclick') || '');
+      if (needsGuard) {
+        e.preventDefault();
+        e.stopPropagation();
+        openPinModal('🔐 قفل التطبيق', 'أدخل الـ PIN المكون من 4 أرقام لفتح الإعدادات أو التعديل', (val) => {
+          if (val === localStorage.getItem(PIN_KEY)) {
+            localStorage.setItem(UNLOCK_KEY, String(Date.now() + 15 * 60 * 1000));
+            renderUxBar();
+            btn.click();
+          } else {
+            alert('الرقم السري غير صحيح.');
+          }
+        });
+      }
+    }, true);
+
+    function renderUxBar() {
+      const anchor = document.getElementById('backupToolsWrap') || document.getElementById('analyticsProBox') || document.getElementById('wowBox');
+      if (!anchor) return;
+      let bar = document.getElementById('uxQuickBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'uxQuickBar';
+        bar.className = 'ux-bar';
+        anchor.after(bar);
+      }
+      const hasPin = !!localStorage.getItem(PIN_KEY);
+      bar.innerHTML = `
+        <button class="ux-btn accent" onclick="uxAddAmount(500)">+500</button>
+        <button class="ux-btn accent" onclick="uxAddAmount(1000)">+1000</button>
+        <button class="ux-btn accent" onclick="uxAddAmount(5000)">+5000</button>
+        <button class="ux-btn" onclick="uxCopyPrevDay()">📋 نسخ اليوم السابق</button>
+        <button class="ux-btn" onclick="uxConfigurePin()">${hasPin ? '🔑 تغيير/إلغاء PIN' : '🔐 تعيين PIN'}</button>
+        ${hasPin ? '<button class="ux-btn warn" onclick="uxLockNow()">قفل الآن</button>' : ''}
+      `;
+    }
+
+    if (typeof renderDashboard === 'function') {
+      const _uxOrigDash = renderDashboard;
+      renderDashboard = function() { _uxOrigDash(); renderUxBar(); };
+    }
+    renderUxBar();
+  })();
+          </script>
   
 </body>
 </html>

@@ -1723,6 +1723,198 @@
     renderAdvBar();
   })();
 </script>
+  <!-- ===== إضافات الإدخال السريع الذكي: لصق النص + Delta + OCR تصوير التقفيل ===== -->
+<style>
+  .smart-in-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .smart-btn {
+    padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border, #e2e8f0);
+    background: var(--surface, #fff); color: var(--text, #0f172a); font-weight: 700;
+    font-size: 12px; cursor: pointer;
+  }
+  .smart-btn.primary { background: #0f766e; color: #fff; border-color: transparent; }
+  .smart-modal {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .65); z-index: 99999;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .smart-modal.show { display: flex; }
+  .smart-card {
+    width: 100%; max-width: 420px; background: var(--surface, #fff); color: var(--text, #0f172a);
+    border-radius: 16px; padding: 16px; box-shadow: 0 24px 50px rgba(0,0,0,.3);
+  }
+  .smart-card h4 { margin: 0 0 8px; font-size: 15px; }
+  .smart-card textarea, .smart-card input {
+    width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border, #cbd5e1);
+    background: var(--surface-2, #f8fafc); color: var(--text, #0f172a); font-size: 13px; margin-bottom: 10px;
+  }
+  .smart-hint { font-size: 11px; color: var(--muted, #64748b); margin-bottom: 8px; line-height: 1.5; }
+  .smart-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .smart-actions button { padding: 8px 12px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+</style>
+
+<input id="rtOcrFile" type="file" accept="image/*" capture="environment" style="display:none;" />
+
+<div id="rtSmartModal" class="smart-modal" aria-hidden="true">
+  <div class="smart-card">
+    <h4>🧠 لصق نص التقفيل الذكي / نتيجة التصوير</h4>
+    <div class="smart-hint">
+      الصق رسالة واتساب أو نتيجة تصوير الريبورت. أمثلة:<br>
+      <code>صالة مؤمن 4500، تيك أواي 1200، دليفري بيتزا 3000، طلبات 1800</code>
+    </div>
+    <textarea id="rtSmartText" rows="5" placeholder="الصق الأرقام أو نص التقفيل هنا..."></textarea>
+    <div id="rtOcrStatus" class="smart-hint" style="display:none;"></div>
+    <div class="smart-actions">
+      <button id="rtSmartCancel" style="background:#e2e8f0;color:#0f172a;">إلغاء</button>
+      <button id="rtSmartApply" style="background:#0f766e;color:#fff;">تفريغ الأرقام في الحقول</button>
+    </div>
+  </div>
+</div>
+
+<div id="rtDeltaModal" class="smart-modal" aria-hidden="true">
+  <div class="smart-card">
+    <h4>➕➖ إدخال بالفرق (Delta)</h4>
+    <div class="smart-hint">اكتب الفرق فقط (مثلاً <code>+1200</code> أو <code>-300</code>) لتحديث آخر خانة رقمية حددتها.</div>
+    <input id="rtDeltaInput" type="text" inputmode="text" placeholder="+1200 أو -300" />
+    <div class="smart-actions">
+      <button id="rtDeltaCancel" style="background:#e2e8f0;color:#0f172a;">إلغاء</button>
+      <button id="rtDeltaApply" style="background:#0f766e;color:#fff;">تطبيق الفرق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    let lastNumInp = null;
+    document.addEventListener('focusin', (e) => {
+      const el = e.target;
+      if (el && el.tagName === 'INPUT' && (el.type === 'number' || el.inputMode === 'numeric' || el.inputMode === 'decimal')) {
+        if (!el.closest('.smart-modal')) lastNumInp = el;
+      }
+    });
+
+    function getVisibleNumberInputs() {
+      return Array.from(document.querySelectorAll('input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"]'))
+        .filter(i => !i.closest('.smart-modal') && !i.closest('#pinModal') && i.offsetParent !== null && !i.disabled && !i.readOnly);
+    }
+
+    function setInputValue(inp, val) {
+      if (!inp) return;
+      inp.value = Math.max(0, Math.round((+val || 0) * 100) / 100);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function extractNumbersInOrder(text) {
+      const normalized = (text || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '');
+      const matches = normalized.match(/\d+(?:\.\d+)?/g);
+      return matches ? matches.map(Number) : [];
+    }
+
+    window.rtOpenSmartPaste = function() {
+      document.getElementById('rtOcrStatus').style.display = 'none';
+      document.getElementById('rtSmartModal').classList.add('show');
+      setTimeout(() => document.getElementById('rtSmartText').focus(), 60);
+    };
+
+    document.getElementById('rtSmartCancel').addEventListener('click', () => {
+      document.getElementById('rtSmartModal').classList.remove('show');
+    });
+
+    document.getElementById('rtSmartApply').addEventListener('click', () => {
+      const raw = document.getElementById('rtSmartText').value || '';
+      const nums = extractNumbersInOrder(raw);
+      const inputs = getVisibleNumberInputs();
+      if (!nums.length) { alert('لم يتم العثور على أرقام في النص.'); return; }
+      if (!inputs.length) { alert('افتح شاشة إدخال اليوم أولاً حتى تظهر الخانات الرقمية.'); return; }
+
+      const count = Math.min(nums.length, inputs.length);
+      for (let i = 0; i < count; i++) setInputValue(inputs[i], nums[i]);
+      document.getElementById('rtSmartModal').classList.remove('show');
+      alert(`تم تفريغ ${count} رقم في الحقول الظاهرة بنجاح — راجعهم ثم احفظ.`);
+    });
+
+    window.rtOpenDelta = function() {
+      document.getElementById('rtDeltaInput').value = '';
+      document.getElementById('rtDeltaModal').classList.add('show');
+      setTimeout(() => document.getElementById('rtDeltaInput').focus(), 60);
+    };
+
+    document.getElementById('rtDeltaCancel').addEventListener('click', () => {
+      document.getElementById('rtDeltaModal').classList.remove('show');
+    });
+
+    document.getElementById('rtDeltaApply').addEventListener('click', () => {
+      const raw = (document.getElementById('rtDeltaInput').value || '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      const delta = parseFloat(raw);
+      if (isNaN(delta)) { alert('اكتب رقماً صحيحاً مثل +500 أو -250.'); return; }
+      const target = (lastNumInp && document.body.contains(lastNumInp) && lastNumInp.offsetParent !== null)
+        ? lastNumInp
+        : getVisibleNumberInputs()[0];
+      if (!target) { alert('افتح شاشة الإدخال واختر خانة رقمية أولاً.'); return; }
+      const cur = parseFloat(target.value) || 0;
+      setInputValue(target, cur + delta);
+      lastNumInp = target;
+      document.getElementById('rtDeltaModal').classList.remove('show');
+    });
+
+    function loadTesseract() {
+      return new Promise((resolve, reject) => {
+        if (window.Tesseract) return resolve(window.Tesseract);
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = () => resolve(window.Tesseract);
+        s.onerror = () => reject(new Error('load_failed'));
+        document.head.appendChild(s);
+      });
+    }
+
+    window.rtStartOcr = function() {
+      document.getElementById('rtOcrFile').click();
+    };
+
+    document.getElementById('rtOcrFile').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const modal = document.getElementById('rtSmartModal');
+      const status = document.getElementById('rtOcrStatus');
+      const box = document.getElementById('rtSmartText');
+      modal.classList.add('show');
+      status.style.display = 'block';
+      status.textContent = '⏳ جاري تجهيز قارئ الصور (OCR) وتحليل الأرقام...';
+      try {
+        const Tesseract = await loadTesseract();
+        const res = await Tesseract.recognize(file, 'eng+ara');
+        box.value = (res.data && res.data.text ? res.data.text : '').trim();
+        status.textContent = '✅ تمت القراءة! راجع الأرقام المستخرجة ثم اضغط "تفريغ الأرقام في الحقول".';
+      } catch {
+        status.textContent = '⚠️ تعذر قراءة الصورة تلقائياً — تأكد من الاتصال بالإنترنت أو الصق النص يدوياً.';
+      }
+      e.target.value = '';
+    });
+
+    function renderSmartInputBar() {
+      const anchor = document.getElementById('rtAdvBar') || document.getElementById('mblQuickBar') || document.getElementById('rtSyncBar');
+      if (!anchor) return;
+      let bar = document.getElementById('rtSmartInBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'rtSmartInBar';
+        bar.className = 'smart-in-bar';
+        anchor.after(bar);
+      }
+      bar.innerHTML = `
+        <button class="smart-btn primary" onclick="rtOpenSmartPaste()">🧠 لصق ذكي</button>
+        <button class="smart-btn" onclick="rtStartOcr()">📷 تصوير ريبورت (OCR)</button>
+        <button class="smart-btn" onclick="rtOpenDelta()">➕➖ فرق (Delta)</button>
+      `;
+    }
+
+    if (typeof renderDashboard === 'function') {
+      const _smOrigDash = renderDashboard;
+      renderDashboard = function() { _smOrigDash(); renderSmartInputBar(); };
+    }
+    renderSmartInputBar();
+  })();
+</script>
   
 </body>
 </html>

@@ -1959,6 +1959,236 @@
     }
   })();
 </script>
+  <!-- ===== محلل تقرير الماركات (البراند + النوع + صافي المبيعات بدون الإجمالي) ===== -->
+<style>
+  .br-modal {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .7); z-index: 999999;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .br-modal.show { display: flex; }
+  .br-card {
+    width: 100%; max-width: 480px; max-height: 88vh; overflow: auto;
+    background: var(--surface, #fff); color: var(--text, #0f172a);
+    border-radius: 16px; padding: 16px; box-shadow: 0 24px 50px rgba(0,0,0,.35);
+  }
+  .br-card h4 { margin: 0 0 8px; font-size: 15px; }
+  .br-card textarea {
+    width: 100%; min-height: 120px; padding: 10px; border-radius: 10px;
+    border: 1px solid var(--border, #cbd5e1); background: var(--surface-2, #f8fafc);
+    color: var(--text, #0f172a); font-size: 12px; margin-bottom: 10px;
+  }
+  .br-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px; }
+  .br-table th, .br-table td { border: 1px solid var(--border, #e2e8f0); padding: 6px; text-align: right; }
+  .br-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  .br-actions button { padding: 8px 12px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+</style>
+
+<div id="rtBrandModal" class="br-modal" aria-hidden="true">
+  <div class="br-card">
+    <h4>🧾 قراءة صافي المبيعات حسب البراند والنوع</h4>
+    <textarea id="rtBrandRaw" placeholder="الصق نص التقرير أو نتيجة OCR هنا..."></textarea>
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+      <button type="button" id="rtBrandParseBtn" style="padding:8px 12px;border-radius:10px;border:none;background:#0f172a;color:#fff;font-weight:700;cursor:pointer;">🔍 تحليل الجدول</button>
+      <button type="button" id="rtBrandSampleBtn" style="padding:8px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;">تجربة بيانات الصورة</button>
+    </div>
+    <div id="rtBrandPreview"></div>
+    <div class="br-actions">
+      <button type="button" id="rtBrandClose" style="background:#e2e8f0;color:#0f172a;">إغلاق</button>
+      <button type="button" id="rtBrandCopy" style="background:#334155;color:#fff;">📋 نسخ التقرير</button>
+      <button type="button" id="rtBrandApply" style="background:#0f766e;color:#fff;">✅ تطبيق على اليوم</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const BRAND_MAP = [
+      { brand: 'momen', label: 'مؤمن (MoreIn)', keys: ['morein', 'more in', 'مؤمن', 'مورين'] },
+      { brand: 'pizza', label: 'بيتزا (Pizza King)', keys: ['pizza king', 'pizzaking', 'بيتزا', 'بيتزا كينج'] }
+    ];
+
+    const TYPE_MAP = [
+      { channel: 'delivery', label: 'التوصيل', keys: ['التوصيل', 'توصيل', 'دليفري', 'delivery'] },
+      { channel: 'dine_in', label: 'الطاولات', keys: ['الطاولات', 'طاولات', 'صالة', 'dine'] },
+      { channel: 'takeaway', label: 'تيك أواي', keys: ['تيك اواي', 'تيك أواي', 'takeaway', 'take away'] },
+      { channel: 'talabat', label: 'طلبات', keys: ['طلبات', 'talabat'] }
+    ];
+
+    let lastParsed = null;
+
+    function normAr(s) {
+      return (s || '')
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+        .replace(/أ|إ|آ/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/,/g, '')
+        .trim();
+    }
+
+    function detectBrand(line) {
+      const low = normAr(line).toLowerCase();
+      for (const b of BRAND_MAP) {
+        if (b.keys.some(k => low.includes(k))) return b;
+      }
+      return null;
+    }
+
+    function detectType(line) {
+      const low = normAr(line).toLowerCase();
+      for (const t of TYPE_MAP) {
+        if (t.keys.some(k => low.includes(k))) return t;
+      }
+      return null;
+    }
+
+    function parseBrandReport(rawText) {
+      const lines = (rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let currentBrand = BRAND_MAP[0];
+      const rows = [];
+      const totals = { momen: 0, pizza: 0 };
+
+      for (const line of lines) {
+        const clean = normAr(line);
+        const low = clean.toLowerCase();
+
+        // تجاهل صفوف الإجمالي والهيدر
+        if (low.includes('الاجمالي') || low.includes('اجمالي') || low.includes('صافي المبيعات')) {
+          const b = detectBrand(clean);
+          if (b) currentBrand = b;
+          continue;
+        }
+
+        const bFound = detectBrand(clean);
+        if (bFound) currentBrand = bFound;
+
+        const tFound = detectType(clean);
+        const nums = (clean.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+
+        // في تقرير السيستم: [اجمالي المبيعات, خصم, بعد الخصم, خدمة, صافي المبيعات, ضريبة, ...]
+        // لو السطر فيه 5 أرقام أو أكتر فالمؤشر 4 هو صافي المبيعات؛ وإلا نأخذ أول رقم بعد النوع
+        let netSales = null;
+        if (tFound && nums.length) {
+          netSales = nums.length >= 5 ? nums[4] : nums[0];
+          rows.push({
+            brand: currentBrand.brand,
+            brandLabel: currentBrand.label,
+            channel: tFound.channel,
+            typeLabel: tFound.label,
+            netSales
+          });
+          totals[currentBrand.brand] += netSales;
+        }
+      }
+
+      return { rows, totals, grandTotal: totals.momen + totals.pizza };
+    }
+
+    function renderPreview(res) {
+      lastParsed = res;
+      const box = document.getElementById('rtBrandPreview');
+      if (!res || !res.rows.length) {
+        box.innerHTML = '<div style="color:#b91c1c;font-size:12px;margin-bottom:8px;">لم يتم التعرف على صفوف (تأكد من وجود اسم النوع وصافي المبيعات بدون سطر الإجمالي).</div>';
+        return;
+      }
+      const trs = res.rows.map(r =>
+        `<tr><td>${r.brandLabel}</td><td>${r.typeLabel}</td><td><strong>${r.netSales.toFixed(2)}</strong></td></tr>`
+      ).join('');
+      box.innerHTML = `
+        <table class="br-table">
+          <thead><tr><th>البراند</th><th>النوع</th><th>صافي المبيعات</th></tr></thead>
+          <tbody>${trs}</tbody>
+        </table>
+        <div style="font-size:12px;line-height:1.7;">
+          • مؤمن (MoreIn): <strong>${res.totals.momen.toFixed(2)}</strong><br>
+          • بيتزا (Pizza King): <strong>${res.totals.pizza.toFixed(2)}</strong><br>
+          • الإجمالي الكلي: <strong>${res.grandTotal.toFixed(2)}</strong>
+        </div>
+      `;
+    }
+
+    function applyToAppState(res) {
+      if (!res || !res.rows.length || typeof state === 'undefined') {
+        alert('تعذر التطبيق: تأكد من تحليل الجدول أولاً.');
+        return;
+      }
+      const dateInp = document.querySelector('input[type="date"]');
+      const dk = (dateInp && dateInp.value) || new Date().toISOString().slice(0, 10);
+      state.records = state.records || {};
+      const rec = state.records[dk] || { momen: {}, pizza: {} };
+      rec.momen = rec.momen || {};
+      rec.pizza = rec.pizza || {};
+
+      res.rows.forEach(r => {
+        rec[r.brand][r.channel] = Object.assign({}, rec[r.brand][r.channel], { amount: r.netSales });
+      });
+
+      state.records[dk] = rec;
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderDashboard === 'function') renderDashboard();
+      alert(`تم تطبيق صافي المبيعات ليوم ${dk} بدون الإجماليات.`);
+    }
+
+    window.rtOpenBrandParser = function(prefillText) {
+      const ta = document.getElementById('rtBrandRaw');
+      if (typeof prefillText === 'string' && prefillText.trim()) ta.value = prefillText;
+      document.getElementById('rtBrandModal').classList.add('show');
+      if (ta.value.trim()) renderPreview(parseBrandReport(ta.value));
+    };
+
+    document.getElementById('rtBrandParseBtn').addEventListener('click', () => {
+      renderPreview(parseBrandReport(document.getElementById('rtBrandRaw').value));
+    });
+
+    document.getElementById('rtBrandSampleBtn').addEventListener('click', () => {
+      const sample = [
+        'MoreIn التوصيل 8309.75 820.52 7489.23 789.45 8278.68 1159.01',
+        'MoreIn الطاولات 679.83 0.00 679.83 40.79 720.62 100.89',
+        'MoreIn تيك اواي 2271.93 39.47 2232.46 0.00 2232.46 312.54',
+        'MoreIn طلبات 13111.30 0.00 13111.3 0.00 13111.3 1835.58',
+        'Pizza King التوصيل 9762.71 132.23 9630.48 789.45 10419.93 1458.79',
+        'Pizza King الطاولات 201.76 40.35 161.41 9.68 171.09 23.95',
+        'Pizza King طلبات 17923.21 0.00 17923.21 0.00 17923.21 2509.25'
+      ].join('\n');
+      document.getElementById('rtBrandRaw').value = sample;
+      renderPreview(parseBrandReport(sample));
+    });
+
+    document.getElementById('rtBrandClose').addEventListener('click', () => {
+      document.getElementById('rtBrandModal').classList.remove('show');
+    });
+
+    document.getElementById('rtBrandCopy').addEventListener('click', async () => {
+      if (!lastParsed || !lastParsed.rows.length) return;
+      const lines = [
+        '📊 تقرير صافي المبيعات (بدون الإجماليات)',
+        ...lastParsed.rows.map(r => `• ${r.brandLabel} - ${r.typeLabel}: ${r.netSales.toFixed(2)}`),
+        `مؤمن: ${lastParsed.totals.momen.toFixed(2)} | بيتزا: ${lastParsed.totals.pizza.toFixed(2)} | الكلي: ${lastParsed.grandTotal.toFixed(2)}`
+      ];
+      const txt = lines.join('\n');
+      try { await navigator.clipboard.writeText(txt); alert('تم نسخ التقرير.'); }
+      catch { prompt('انسخ التقرير:', txt); }
+    });
+
+    document.getElementById('rtBrandApply').addEventListener('click', () => {
+      applyToAppState(lastParsed);
+      document.getElementById('rtBrandModal').classList.remove('show');
+    });
+
+    const bar = document.getElementById('rtSmartInBar');
+    if (bar && !document.getElementById('rtBrandBtn')) {
+      const btn = document.createElement('button');
+      btn.id = 'rtBrandBtn';
+      btn.className = 'smart-btn';
+      btn.type = 'button';
+      btn.textContent = '🧾 قراءة براند/نوع';
+      btn.onclick = () => {
+        const ocrTxt = document.getElementById('rtSmartText')?.value || '';
+        window.rtOpenBrandParser(ocrTxt);
+      };
+      bar.appendChild(btn);
+    }
+  })();
+</script>
   
 </body>
 </html>

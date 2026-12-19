@@ -2397,6 +2397,21 @@
     runDecor();
   })();
 </script>
+  <!-- ===== إزالة فورية لآثار المحاكاة والبنر ===== -->
+<script>
+  (function() {
+    const cleanSandbox = () => {
+      document.body.classList.remove('rt-sandbox-on', 'sandbox-active', 'is-sandbox');
+      document.querySelectorAll('#rtSandboxBanner, .adv-btn.sandbox, [onclick*="rtToggleSandbox"]').forEach(el => el.remove());
+      document.querySelectorAll('.cmd-item').forEach(el => {
+        if (/محاكاة|sandbox/i.test(el.textContent || '')) el.remove();
+      });
+      if (typeof window.rtToggleSandbox === 'function') window.rtToggleSandbox = () => {};
+    };
+    cleanSandbox();
+    new MutationObserver(cleanSandbox).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
   
 </body>
 </html>

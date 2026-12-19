@@ -1915,6 +1915,50 @@
     renderSmartInputBar();
   })();
 </script>
+  <!-- ===== استخراج تقرير ومعلومات من صورة موجودة على الهاتف ===== -->
+<script>
+  (function() {
+    const fileInp = document.getElementById('rtOcrFile');
+    if (fileInp) fileInp.removeAttribute('capture');
+
+    window.rtReportFromImageText = function(text) {
+      const normalized = (text || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '');
+      const nums = (normalized.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter(n => n > 0);
+      if (!nums.length) return alert('لم يتم العثور على أرقام واضحة في الصورة.');
+
+      const sum = nums.reduce((a, b) => a + b, 0);
+      const max = Math.max(...nums);
+      const min = Math.min(...nums);
+      const avg = Math.round(sum / nums.length);
+
+      const report = [
+        '📄 تقرير مستخرج من الصورة',
+        `• عدد القيم: ${nums.length}`,
+        `• الإجمالي: ${sum.toLocaleString()}`,
+        `• أعلى قيمة: ${max.toLocaleString()}`,
+        `• أقل قيمة: ${min.toLocaleString()}`,
+        `• المتوسط: ${avg.toLocaleString()}`,
+        `• الأرقام: ${nums.join(' | ')}`
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(report).catch(() => {});
+      }
+      alert(report + '\n\n(تم نسخ التقرير للحافظة)');
+    };
+
+    const origApply = document.getElementById('rtSmartApply');
+    if (origApply && !document.getElementById('rtMakeImgReportBtn')) {
+      const btn = document.createElement('button');
+      btn.id = 'rtMakeImgReportBtn';
+      btn.type = 'button';
+      btn.textContent = '📊 استخراج تقرير من النص';
+      btn.style.cssText = 'background:#0f172a;color:#fff;padding:8px 12px;border-radius:10px;border:none;font-weight:700;cursor:pointer;';
+      btn.onclick = () => window.rtReportFromImageText(document.getElementById('rtSmartText').value);
+      origApply.parentNode.insertBefore(btn, origApply);
+    }
+  })();
+</script>
   
 </body>
 </html>

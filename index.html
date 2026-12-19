@@ -1392,6 +1392,165 @@
     renderUxBar();
   })();
           </script>
+  <!-- ===== إضافات الموبايل: Swipe/Double Tap + وضع عدم الإزعاج + قالب يد واحدة (Honor 600) ===== -->
+<style>
+  .mbl-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; align-items: center;
+  }
+  .mbl-btn {
+    padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border, #e2e8f0);
+    background: var(--surface, #fff); color: var(--text, #0f172a); font-weight: 700;
+    font-size: 12px; cursor: pointer;
+  }
+  .mbl-btn.active {
+    background: var(--primary, #0f766e); color: #fff; border-color: transparent;
+  }
+  body.rt-dnd-mode .bk-alert,
+  body.rt-dnd-mode .banner,
+  body.rt-dnd-mode .notice,
+  body.rt-dnd-mode [class*="toast"],
+  body.rt-dnd-mode [class*="alert"]:not(.bk-alert) {
+    display: none !important;
+  }
+  body.rt-hand-right #uxQuickBar,
+  body.rt-hand-right #mblQuickBar {
+    justify-content: flex-end; direction: ltr;
+  }
+  body.rt-hand-left #uxQuickBar,
+  body.rt-hand-left #mblQuickBar {
+    justify-content: flex-start; direction: ltr;
+  }
+  body.rt-hand-right input[type="number"],
+  body.rt-hand-right input[inputmode="numeric"],
+  body.rt-hand-left input[type="number"],
+  body.rt-hand-left input[inputmode="numeric"] {
+    min-height: 46px; font-size: 16px;
+  }
+  .rt-swipe-toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, .9); color: #fff; padding: 7px 14px;
+    border-radius: 999px; font-size: 12px; font-weight: 700; z-index: 99999;
+    opacity: 0; pointer-events: none; transition: opacity .2s ease;
+  }
+  .rt-swipe-toast.show { opacity: 1; }
+</style>
+
+<div id="rtSwipeToast" class="rt-swipe-toast"></div>
+
+<script>
+  (function() {
+    const DND_KEY = 'rt_dnd_mode_v1';
+    const HAND_KEY = 'rt_hand_mode_v1'; // 'normal' | 'right' | 'left'
+    let touchStartX = 0, touchStartY = 0;
+
+    function showToast(msg) {
+      const t = document.getElementById('rtSwipeToast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._rtToastTimer);
+      window._rtToastTimer = setTimeout(() => t.classList.remove('show'), 1400);
+    }
+
+    function applyPrefs() {
+      const dnd = localStorage.getItem(DND_KEY) === '1';
+      const hand = localStorage.getItem(HAND_KEY) || 'normal';
+      document.body.classList.toggle('rt-dnd-mode', dnd);
+      document.body.classList.toggle('rt-hand-right', hand === 'right');
+      document.body.classList.toggle('rt-hand-left', hand === 'left');
+    }
+
+    function stepDate(deltaDays) {
+      const dateInp = document.querySelector('input[type="date"]');
+      if (dateInp && dateInp.value) {
+        const d = new Date(dateInp.value + 'T12:00:00');
+        d.setDate(d.getDate() + deltaDays);
+        const nextVal = d.toISOString().slice(0, 10);
+        dateInp.value = nextVal;
+        dateInp.dispatchEvent(new Event('change', { bubbles: true }));
+        showToast(deltaDays < 0 ? `◀ ${nextVal}` : `${nextVal} ▶`);
+        return;
+      }
+      if (typeof viewDate !== 'undefined' && typeof renderDashboard === 'function') {
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), viewDate.getDate() + deltaDays);
+        renderDashboard();
+        showToast(deltaDays < 0 ? 'اليوم السابق' : 'اليوم التالي');
+      }
+    }
+
+    document.addEventListener('touchstart', (e) => {
+      if (!e.touches || !e.touches.length) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+        const target = e.target.closest('.card, main, #app');
+        if (target && !e.target.closest('input, textarea, select, table')) {
+          stepDate(dx > 0 ? -1 : 1);
+        }
+      }
+    }, { passive: true });
+
+    document.addEventListener('dblclick', (e) => {
+      const inp = e.target.closest('input[type="number"], input[inputmode="numeric"]');
+      if (!inp) return;
+      inp.focus();
+      inp.select();
+      showToast('تم تحديد الخانة للتعديل السريع');
+    });
+
+    window.rtToggleDnd = function() {
+      const cur = localStorage.getItem(DND_KEY) === '1';
+      localStorage.setItem(DND_KEY, cur ? '0' : '1');
+      applyPrefs();
+      renderMobileBar();
+      showToast(cur ? 'تم إيقاف وضع عدم الإزعاج' : 'تم تفعيل وضع عدم الإزعاج');
+    };
+
+    window.rtCycleHand = function() {
+      const cur = localStorage.getItem(HAND_KEY) || 'normal';
+      const next = cur === 'normal' ? 'right' : (cur === 'right' ? 'left' : 'normal');
+      localStorage.setItem(HAND_KEY, next);
+      applyPrefs();
+      renderMobileBar();
+      const labels = { normal: 'الوضع العادي', right: 'يد يمين (Honor 600)', left: 'يد شمال (Honor 600)' };
+      showToast(labels[next]);
+    };
+
+    function renderMobileBar() {
+      applyPrefs();
+      const anchor = document.getElementById('rtSyncBar') || document.getElementById('uxQuickBar') || document.getElementById('backupToolsWrap');
+      if (!anchor) return;
+      let bar = document.getElementById('mblQuickBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'mblQuickBar';
+        bar.className = 'mbl-bar';
+        anchor.after(bar);
+      }
+      const dnd = localStorage.getItem(DND_KEY) === '1';
+      const hand = localStorage.getItem(HAND_KEY) || 'normal';
+      const handText = hand === 'right' ? '🤚 يد يمين' : (hand === 'left' ? '✋ يد شمال' : '📱 وضع عادي');
+      bar.innerHTML = `
+        <button class="mbl-btn ${dnd ? 'active' : ''}" onclick="rtToggleDnd()">🔕 عدم الإزعاج</button>
+        <button class="mbl-btn ${hand !== 'normal' ? 'active' : ''}" onclick="rtCycleHand()">${handText}</button>
+        <button class="mbl-btn" onclick="(${stepDate.toString()})(-1)">◀ يوم</button>
+        <button class="mbl-btn" onclick="(${stepDate.toString()})(1)">يوم ▶</button>
+      `;
+    }
+
+    if (typeof renderDashboard === 'function') {
+      const _mblOrigDash = renderDashboard;
+      renderDashboard = function() { _mblOrigDash(); renderMobileBar(); };
+    }
+    renderMobileBar();
+  })();
+</script>
   
 </body>
 </html>

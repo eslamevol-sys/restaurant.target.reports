@@ -2189,6 +2189,214 @@
     }
   })();
 </script>
+  <!-- ===== ديكور تشغيلي موحد: درج أدوات + هوية مؤمن/بيتزا + شريط محاكاة + شارات قنوات ===== -->
+<style id="rtDecorStyle">
+  :root {
+    --rt-momen-accent: #0f766e;
+    --rt-momen-bg: rgba(15, 118, 110, 0.08);
+    --rt-pizza-accent: #c2410c;
+    --rt-pizza-bg: rgba(194, 65, 12, 0.08);
+  }
+
+  /* إلغاء الإطار المنقط القديم واستبداله بشريط علوي نحيف */
+  body.rt-sandbox-on #app,
+  body.rt-sandbox-on main {
+    outline: none !important;
+    outline-offset: 0 !important;
+  }
+  #rtSandboxBanner {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 9998;
+    background: #fef3c7;
+    color: #92400e;
+    border-bottom: 1px solid #f59e0b;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+  }
+  body.rt-sandbox-on #rtSandboxBanner { display: block; }
+
+  /* كروت أنعم وتباين أهدى للإضاءة */
+  .card, .panel, .box, .summary-card, .wow-card, .br-card, .smart-card, .cmd-box {
+    border-radius: 16px !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  /* تمييز بصري هادئ لكل براند */
+  [data-brand="momen"], .brand-momen, .momen-card {
+    border-right: 4px solid var(--rt-momen-accent) !important;
+    background-image: linear-gradient(to left, var(--rt-momen-bg), transparent 38%);
+  }
+  [data-brand="pizza"], .brand-pizza, .pizza-card {
+    border-right: 4px solid var(--rt-pizza-accent) !important;
+    background-image: linear-gradient(to left, var(--rt-pizza-bg), transparent 38%);
+  }
+
+  /* شريط رئيسي موحد + طي الأشرطة الثانوية في درج */
+  #rtDecorToolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 10px 0;
+    padding: 8px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--border, #e2e8f0);
+    background: var(--surface, #fff);
+  }
+  .rt-dec-btn {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #cbd5e1);
+    background: var(--surface-2, #f8fafc);
+    color: var(--text, #0f172a);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .rt-dec-btn.primary {
+    background: #0f766e;
+    color: #fff;
+    border-color: transparent;
+  }
+  #rtDecorDrawer {
+    display: none;
+    margin: 8px 0 12px;
+    padding: 10px;
+    border-radius: 14px;
+    border: 1px dashed var(--border, #cbd5e1);
+    background: var(--surface-2, #f8fafc);
+  }
+  #rtDecorDrawer.open { display: block; }
+  body.rt-bars-collapsed #rtAdvBar,
+  body.rt-bars-collapsed #rtSmartInBar {
+    display: none !important;
+  }
+  .rt-ch-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.06);
+  }
+</style>
+
+<div id="rtSandboxBanner">🧪 وضع المحاكاة نشط — أي أرقام أو تعديلات مؤقتة ولا تؤثر على السجل الحقيقي</div>
+
+<script>
+  (function() {
+    const CHANNEL_BADGES = [
+      { match: ['التوصيل', 'توصيل', 'دليفري', 'delivery'], icon: '🛵' },
+      { match: ['الطاولات', 'طاولات', 'صالة', 'dine'], icon: '🍽️' },
+      { match: ['تيك اواي', 'تيك أواي', 'takeaway', 'take away'], icon: '🛍️' },
+      { match: ['طلبات', 'talabat'], icon: '📦' }
+    ];
+
+    function decorateBrandsAndChannels() {
+      document.querySelectorAll('table tr, .row, .item, [class*="card"]').forEach(el => {
+        if (el.closest('#rtDecorDrawer, #rtDecorToolbar, .cmd-backdrop, .smart-modal, .br-modal')) return;
+        const txt = (el.textContent || '').toLowerCase();
+        if (!el.hasAttribute('data-brand')) {
+          if (txt.includes('morein') || txt.includes('مؤمن')) el.setAttribute('data-brand', 'momen');
+          else if (txt.includes('pizza king') || txt.includes('بيتزا')) el.setAttribute('data-brand', 'pizza');
+        }
+      });
+
+      document.querySelectorAll('td, th, .channel-label, .badge').forEach(cell => {
+        if (cell.dataset.rtChDone || cell.children.length > 0) return;
+        const raw = (cell.textContent || '').trim();
+        if (!raw || raw.length > 24) return;
+        const low = raw.toLowerCase();
+        const found = CHANNEL_BADGES.find(c => c.match.some(k => low.includes(k.toLowerCase())));
+        if (found) {
+          cell.dataset.rtChDone = '1';
+          cell.innerHTML = `<span class="rt-ch-chip">${found.icon} ${raw}</span>`;
+        }
+      });
+    }
+
+    function mountDecorToolbar() {
+      const anchor = document.getElementById('rtAdvBar') || document.getElementById('rtSmartInBar') || document.getElementById('mblQuickBar');
+      if (!anchor) return;
+
+      let bar = document.getElementById('rtDecorToolbar');
+      let drawer = document.getElementById('rtDecorDrawer');
+
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'rtDecorToolbar';
+        bar.innerHTML = `
+          <button type="button" class="rt-dec-btn primary" id="rtDecVisionBtn">🤖 قراءة صورة</button>
+          <button type="button" class="rt-dec-btn" id="rtDecCmdBtn">⌘ أوامر</button>
+          <button type="button" class="rt-dec-btn" id="rtDecDrawerBtn">🧰 أدوات إضافية</button>
+        `;
+        anchor.parentNode.insertBefore(bar, anchor);
+      }
+
+      if (!drawer) {
+        drawer = document.createElement('div');
+        drawer.id = 'rtDecorDrawer';
+        bar.after(drawer);
+      }
+
+      // نقل الأشرطة الثانوية داخل الدرج بدون إزالة عناصرها الأصلية من الـ DOM
+      ['rtSmartInBar', 'rtAdvBar'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.parentNode !== drawer) drawer.appendChild(el);
+      });
+
+      document.body.classList.add('rt-bars-collapsed');
+
+      document.getElementById('rtDecVisionBtn').onclick = () => {
+        if (typeof window.rtPickVisionImage === 'function') window.rtPickVisionImage();
+        else if (typeof window.rtOpenBrandParser === 'function') window.rtOpenBrandParser();
+      };
+      document.getElementById('rtDecCmdBtn').onclick = () => {
+        if (typeof window.rtOpenCmd === 'function') window.rtOpenCmd();
+      };
+      document.getElementById('rtDecDrawerBtn').onclick = () => {
+        const open = drawer.classList.toggle('open');
+        document.body.classList.toggle('rt-bars-collapsed', !open);
+      };
+    }
+
+    function syncSandboxBanner() {
+      const isSand =
+        document.body.classList.contains('sandbox-active') ||
+        document.body.classList.contains('is-sandbox') ||
+        /محاكاة|sandbox/i.test(document.getElementById('rtAdvBar')?.textContent || '');
+      document.body.classList.toggle('rt-sandbox-on', Boolean(isSand));
+    }
+
+    function runDecor() {
+      mountDecorToolbar();
+      decorateBrandsAndChannels();
+      syncSandboxBanner();
+    }
+
+    if (typeof renderDashboard === 'function') {
+      const _origDash = renderDashboard;
+      renderDashboard = function() {
+        _origDash();
+        runDecor();
+      };
+    }
+
+    const obs = new MutationObserver(() => {
+      decorateBrandsAndChannels();
+      syncSandboxBanner();
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    runDecor();
+  })();
+</script>
   
 </body>
 </html>

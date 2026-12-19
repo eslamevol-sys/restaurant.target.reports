@@ -1551,6 +1551,178 @@
     renderMobileBar();
   })();
 </script>
+  <!-- ===== إضافات التحكم المتقدم: Sandbox + Command Palette + Share Card ===== -->
+<style>
+  .adv-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; align-items: center;
+  }
+  .adv-btn {
+    padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border, #e2e8f0);
+    background: var(--surface, #fff); color: var(--text, #0f172a); font-weight: 700;
+    font-size: 12px; cursor: pointer;
+  }
+  .adv-btn.sandbox { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+  .adv-btn.cmd { background: #0f172a; color: #fff; border-color: transparent; }
+  body.rt-sandbox-on #app,
+  body.rt-sandbox-on main {
+    outline: 3px dashed #f59e0b; outline-offset: -3px;
+  }
+  .cmd-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .65); z-index: 99999;
+    display: none; align-items: flex-start; justify-content: center; padding: 48px 14px 14px;
+  }
+  .cmd-backdrop.show { display: flex; }
+  .cmd-box {
+    width: 100%; max-width: 420px; background: var(--surface, #fff); color: var(--text, #0f172a);
+    border-radius: 16px; padding: 14px; box-shadow: 0 24px 50px rgba(0,0,0,.3);
+  }
+  .cmd-search {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border, #cbd5e1);
+    background: var(--surface-2, #f8fafc); color: var(--text, #0f172a); font-size: 13px; margin-bottom: 10px;
+  }
+  .cmd-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
+  .cmd-item {
+    text-align: right; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border, #e2e8f0);
+    background: var(--surface, #fff); color: var(--text, #0f172a); font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+</style>
+
+<div id="rtCmdModal" class="cmd-backdrop" aria-hidden="true">
+  <div class="cmd-box">
+    <input id="rtCmdInput" class="cmd-search" type="text" placeholder="ابحث عن أداة: CSV، JSON، Sheets، PIN، محاكاة..." />
+    <div id="rtCmdList" class="cmd-list"></div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    let sandboxActive = false;
+    let realRecordsBackup = null;
+
+    function getSummaryText() {
+      const recs = (typeof state !== 'undefined' && state.records) ? state.records : {};
+      const prefix = (typeof getMonthBounds === 'function' && typeof viewDate !== 'undefined')
+        ? getMonthBounds(viewDate).prefix
+        : new Date().toISOString().slice(0, 7);
+      const keys = Object.keys(recs).filter(k => k.startsWith(prefix)).sort();
+      let momen = 0, pizza = 0;
+      keys.forEach(dk => {
+        const r = recs[dk] || {};
+        if (typeof CHANNELS !== 'undefined') {
+          CHANNELS.forEach(c => {
+            momen += +r.momen?.[c.key]?.amount || 0;
+            pizza += +r.pizza?.[c.key]?.amount || 0;
+          });
+        }
+      });
+      const total = momen + pizza;
+      return [
+        `📊 تارجت المطعم (${prefix})${sandboxActive ? ' [وضع محاكاة]' : ''}`,
+        `• الأيام المسجلة: ${keys.length}`,
+        `• مؤمن: ${momen.toLocaleString()}`,
+        `• بيتزا: ${pizza.toLocaleString()}`,
+        `• الإجمالي: ${total.toLocaleString()}`
+      ].join('\n');
+    }
+
+    window.rtShareCard = async function() {
+      const txt = getSummaryText();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(txt);
+          alert('تم نسخ كارت الملخص للحافظة.');
+        } else {
+          prompt('انسخ الملخص:', txt);
+        }
+      } catch {
+        prompt('انسخ الملخص:', txt);
+      }
+    };
+
+    window.rtToggleSandbox = function() {
+      if (typeof state === 'undefined') return;
+      if (!sandboxActive) {
+        realRecordsBackup = JSON.parse(JSON.stringify(state.records || {}));
+        sandboxActive = true;
+        document.body.classList.add('rt-sandbox-on');
+        alert('تم تفعيل وضع المحاكاة (Sandbox) — أي تعديل لن يمس بياناتك الحقيقية.');
+      } else {
+        state.records = realRecordsBackup || {};
+        realRecordsBackup = null;
+        sandboxActive = false;
+        document.body.classList.remove('rt-sandbox-on');
+        if (typeof saveState === 'function') saveState();
+        if (typeof renderDashboard === 'function') renderDashboard();
+        alert('تم الخروج من المحاكاة واستعادة بياناتك الحقيقية.');
+      }
+      renderAdvBar();
+    };
+
+    const commands = [
+      { label: '📋 نسخ كارت ملخص المشاركة', run: () => window.rtShareCard() },
+      { label: '🧪 تبديل وضع المحاكاة (Sandbox)', run: () => window.rtToggleSandbox() },
+      { label: '📊 تصدير الشهر (Excel / CSV)', run: () => typeof exportMonthCSV === 'function' && exportMonthCSV() },
+      { label: '💾 نسخة احتياطية (JSON)', run: () => typeof quickJsonBackup === 'function' && quickJsonBackup() },
+      { label: '📤 إرسال للشيت (Google Sheets)', run: () => typeof rtSendToSheets === 'function' && rtSendToSheets() },
+      { label: '🔐 إعداد/تغيير PIN', run: () => typeof uxConfigurePin === 'function' && uxConfigurePin() },
+      { label: '🔕 تبديل وضع عدم الإزعاج', run: () => typeof rtToggleDnd === 'function' && rtToggleDnd() }
+    ];
+
+    function renderCmdList(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const box = document.getElementById('rtCmdList');
+      if (!box) return;
+      const items = commands.filter(c => !q || c.label.toLowerCase().includes(q));
+      box.innerHTML = '';
+      items.forEach(cmd => {
+        const b = document.createElement('button');
+        b.className = 'cmd-item';
+        b.textContent = cmd.label;
+        b.onclick = () => {
+          document.getElementById('rtCmdModal').classList.remove('show');
+          cmd.run();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    window.rtOpenCmd = function() {
+      const inp = document.getElementById('rtCmdInput');
+      inp.value = '';
+      renderCmdList('');
+      document.getElementById('rtCmdModal').classList.add('show');
+      setTimeout(() => inp.focus(), 50);
+    };
+
+    document.getElementById('rtCmdInput').addEventListener('input', (e) => renderCmdList(e.target.value));
+    document.getElementById('rtCmdModal').addEventListener('click', (e) => {
+      if (e.target.id === 'rtCmdModal') e.currentTarget.classList.remove('show');
+    });
+
+    function renderAdvBar() {
+      const anchor = document.getElementById('mblQuickBar') || document.getElementById('rtSyncBar') || document.getElementById('uxQuickBar');
+      if (!anchor) return;
+      let bar = document.getElementById('rtAdvBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'rtAdvBar';
+        bar.className = 'adv-bar';
+        anchor.after(bar);
+      }
+      bar.innerHTML = `
+        <button class="adv-btn cmd" onclick="rtOpenCmd()">⌘ أوامر سريعة</button>
+        <button class="adv-btn" onclick="rtShareCard()">📋 كارت مشاركة</button>
+        <button class="adv-btn sandbox" onclick="rtToggleSandbox()">${sandboxActive ? '⏹ إنهاء المحاكاة' : '🧪 محاكاة (Sandbox)'}</button>
+      `;
+    }
+
+    if (typeof renderDashboard === 'function') {
+      const _advOrigDash = renderDashboard;
+      renderDashboard = function() { _advOrigDash(); renderAdvBar(); };
+    }
+    renderAdvBar();
+  })();
+</script>
   
 </body>
 </html>

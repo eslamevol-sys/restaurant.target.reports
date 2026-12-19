@@ -1,5 +1,23 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --app-font: 'Cairo', system-ui, sans-serif; }
+    body, button, input, select, textarea { font-family: var(--app-font) !important; }
+    .wow-badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 3px; }
+    .wow-up { background: var(--success-light); color: var(--success); }
+    .wow-down { background: var(--danger-light); color: var(--danger); }
+    .wow-same { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+    .detail-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .detail-table th, .detail-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: center; }
+    .detail-table th { color: var(--muted); font-weight: 700; background: var(--surface-2); }
+    .detail-table td:first-child, .detail-table th:first-child { text-align: right; }
+    .wow-card-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    .wow-card-row strong { font-size: 15px; display: block; }
+    .wow-card-row small { font-size: 11px; color: var(--muted); }
+  </style>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -816,6 +834,119 @@
       if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js'); }
       
   </script>
+  <!-- ===== إضافات الخطوط والتفاصيل والمقارنة ===== -->
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&family=Cairo:wght@400;700;800&family=IBM+Plex+Sans+Arabic:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --app-font: 'Cairo', sans-serif; }
+  body, button, input, select { font-family: var(--app-font) !important; }
+  .wow { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; display: inline-block; }
+  .wow-up { background: #dcfce7; color: #15803d; }
+  .wow-down { background: #fee2e2; color: #b91c1c; }
+  .wow-none { background: #f1f5f9; color: #64748b; }
+  .det-tbl { width: 100%; font-size: 12px; border-collapse: collapse; margin: 8px 0; }
+  .det-tbl th, .det-tbl td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: center; }
+  .det-tbl th:first-child, .det-tbl td:first-child { text-align: right; }
+</style>
+<script>
+  // 1. تطبيق وتغيير الخط
+  function applyFont() {
+    document.documentElement.style.setProperty('--app-font', `'${state.settings.font || 'Cairo'}', sans-serif`);
+  }
+  function setAppFont(f) {
+    state.settings.font = f;
+    applyFont();
+    localStorage.setItem(typeof STORAGE_KEY !== 'undefined' ? STORAGE_KEY : 'rest_target_data', JSON.stringify(state));
+  }
+
+  // 2. إضافة قائمة اختيار الخط في صفحة الإعدادات تلقائياً
+  function injectFontPicker() {
+    if (document.getElementById('fontPickerBox')) return;
+    const curEl = document.getElementById('setCurrency');
+    if (!curEl) return;
+    const div = document.createElement('div');
+    div.id = 'fontPickerBox';
+    div.className = 'form-group';
+    div.innerHTML = `<label class="form-label">نوع الخط</label>
+      <select class="form-input" onchange="setAppFont(this.value)">
+        <option value="Cairo" ${state.settings.font==='Cairo'?'selected':''}>Cairo (كايرو)</option>
+        <option value="Tajawal" ${state.settings.font==='Tajawal'?'selected':''}>Tajawal (تجوال)</option>
+        <option value="Almarai" ${state.settings.font==='Almarai'?'selected':''}>Almarai (المراعي)</option>
+        <option value="IBM Plex Sans Arabic" ${state.settings.font==='IBM Plex Sans Arabic'?'selected':''}>IBM Plex (أرقام واضحة)</option>
+      </select>`;
+    curEl.parentElement.after(div);
+  }
+
+  // 3. حساب مقارنة الأسبوع الماضي
+  function prevWeekKey(dk) {
+    const d = new Date(dk + 'T12:00:00');
+    d.setDate(d.getDate() - 7);
+    return d.toISOString().slice(0, 10);
+  }
+  function dayTotal(rec) {
+    if (!rec) return { m: 0, p: 0, t: 0 };
+    let m = 0, p = 0;
+    CHANNELS.forEach(c => { m += +rec.momen?.[c.key]?.amount || 0; p += +rec.pizza?.[c.key]?.amount || 0; });
+    return { m, p, t: m + p };
+  }
+  function badge(now, old) {
+    if (!old) return `<span class="wow wow-none">لا يوجد سجل سابق</span>`;
+    const pct = (((now - old) / old) * 100).toFixed(1);
+    return now >= old
+      ? `<span class="wow wow-up">▲ +${pct}% عن الأسبوع الماضي</span>`
+      : `<span class="wow wow-down">▼ ${pct}% عن الأسبوع الماضي</span>`;
+  }
+
+  // 4. كارت مقارنة آخر يوم في الرئيسية
+  function injectWoWCard() {
+    let card = document.getElementById('wowBox');
+    if (!card) {
+      const target = document.getElementById('channelsHeading')?.closest('.card');
+      if (!target) return;
+      card = document.createElement('div');
+      card.id = 'wowBox';
+      card.className = 'card';
+      target.after(card);
+    }
+    const keys = Object.keys(state.records).sort();
+    if (!keys.length) { card.innerHTML = ''; return; }
+    const last = keys[keys.length - 1], prev = prevWeekKey(last);
+    const n = dayTotal(state.records[last]), o = dayTotal(state.records[prev]);
+    const cur = state.settings.currency || 'ج.م';
+    card.innerHTML = `<div class="card-title"><span>📈 مقارنة آخر يوم بالأسبوع الماضي</span><small>${last}</small></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong>الإجمالي: ${fmt(n.t)} ${cur}</strong>${badge(n.t, o.t)}
+      </div>
+      <small style="color:var(--muted)">مؤمن: ${fmt(n.m)} (السابق ${fmt(o.m)}) | بيتزا: ${fmt(n.p)} (السابق ${fmt(o.p)})</small>`;
+  }
+
+  // 5. تحديث السجل لإضافة زر "التفاصيل" والمقارنة
+  const oldHist = renderHistory;
+  renderHistory = function() {
+    oldHist();
+    document.querySelectorAll('.log-card').forEach(el => {
+      const dk = el.querySelector('.log-date')?.textContent.replace('📅','').trim();
+      if (!dk || !state.records[dk] || el.querySelector('.wow-row')) return;
+      const rec = state.records[dk], old = state.records[prevWeekKey(dk)];
+      const n = dayTotal(rec), o = dayTotal(old);
+      const wrap = document.createElement('div');
+      wrap.className = 'wow-row';
+      wrap.innerHTML = `<div style="margin:6px 0">${badge(n.t, o.t)}</div>
+        <button class="btn btn-outline btn-sm" style="margin-bottom:6px" onclick="this.nextElementSibling.classList.toggle('hidden')">📋 تفاصيل المنافذ</button>
+        <div class="hidden"><table class="det-tbl"><thead><tr><th>المنفذ</th><th>مؤمن</th><th>بيتزا</th><th>الإجمالي</th></tr></thead><tbody>
+        ${CHANNELS.map(c => {
+          const ma = +rec.momen?.[c.key]?.amount || 0, pa = +rec.pizza?.[c.key]?.amount || 0;
+          return `<tr><td>${c.icon} ${c.label}</td><td>${fmt(ma)}</td><td>${fmt(pa)}</td><td><b>${fmt(ma+pa)}</b></td></tr>`;
+        }).join('')}
+        </tbody></table></div>`;
+      el.querySelector('.log-split')?.after(wrap);
+    });
+  };
+
+  const oldDash = renderDashboard;
+  renderDashboard = function() { applyFont(); oldDash(); injectWoWCard(); injectFontPicker(); };
+  applyFont(); injectWoWCard(); injectFontPicker();
+</script>
+  
 </body>
 </html>
 
